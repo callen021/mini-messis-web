@@ -2141,3 +2141,12 @@ bucket by hand.
   shape, kept between 3:4 and 16:9, also anchored to the bottom). Levels with different pictures
   would each show theirs, labelled with their levels.
 - Until the file is in the bucket nothing shows, as before.
+
+### D143. Coach's Call: three reps a level
+
+The first change to the supplied game file (D124). Every level now asks for three reps, down from
+four to eight, so a level is short. The exception is a level that draws from four or more
+different plays: it gets one rep of each, at most five (First Touch "From the Side" and "Heads
+Up!" 4, "Read the Field", "Check Your Shoulder" and "Game Speed" 5; Where Do I Go? "No Hints" 4;
+Pass & MOVE "Read the Play" and "Match Day Chaos" 5). Only the `reps` numbers changed. Stars are
+the average of the reps, so nothing else depends on the count; stars already earned stay.
