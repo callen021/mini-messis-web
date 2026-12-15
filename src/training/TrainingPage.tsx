@@ -13,6 +13,7 @@ import { SkillsMatrix } from '@/skills/SkillsMatrix';
 import { usePlayers } from '@/teams/api';
 import { useCurrentTeam } from '@/teams/TeamContext';
 import { DailyDrills } from './DailyDrills';
+import { Leaderboard } from './Leaderboard';
 import { SkillTestsTab } from './SkillTestsTab';
 import { TAB_LABEL, type TrainingTab, trainingTabs } from './tabs';
 import { addDays, teamToday } from './rotation';
@@ -22,8 +23,8 @@ import { WentSection } from './WentSection';
 type TestsView = 'mine' | 'team';
 
 /**
- * The Training tab (D135): the selected child's streak, then Daily Drills, Skill Tests and the
- * Practice library. A parent sees their own child's Skill Tests; a coach or assistant sees the
+ * The Training tab (D135): the selected child's streak, then Daily Drills, Skill Tests, the Team
+ * Leaderboard (D144, soccer) and the Practice library. A parent sees their own child's Skill Tests; a coach or assistant sees the
  * team's, and one with a linked child chooses between "My kid" (Home results) and "Team" (Coach
  * results). Without a confirmed child there is no streak and no Daily Drills.
  */
@@ -31,7 +32,7 @@ export function TrainingPage() {
   const { teamId, team, sport } = useCurrentTeam();
   const isStaff = useIsStaff();
   const players = usePlayers(teamId);
-  const { kids, child, confirmed, select, isPending } = useMyKids();
+  const { kids, child, confirmed, isConfirmed, select, isPending } = useMyKids();
   const practices = usePractices(teamId);
   const games = useGames(teamId);
   const [search, setSearch] = useSearchParams();
@@ -41,7 +42,8 @@ export function TrainingPage() {
 
   // at-home training is for a child whose link a coach has confirmed, as before
   const mine = confirmed ? child : null;
-  const tabs = trainingTabs(sport, !!mine);
+  // the leaderboard (D144): staff, and a parent with any confirmed child on this team
+  const tabs = trainingTabs(sport, !!mine, isStaff || kids.some((k) => isConfirmed(k.id)));
   const asked = search.get('tab') as TrainingTab | null;
   const tab: TrainingTab = asked && tabs.includes(asked) ? asked : (tabs[0] ?? 'tests');
   const today = teamToday(team.timezone);
@@ -146,6 +148,7 @@ export function TrainingPage() {
           )}
         </>
       )}
+      {tab === 'leaderboard' && <Leaderboard teamId={teamId} />}
       {tab === 'library' && <LibraryList />}
     </Page>
   );

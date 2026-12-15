@@ -989,6 +989,97 @@ test.describe('coach and parent flows', () => {
     await parent.setViewportSize({ width: 412, height: 915 });
   });
 
+  test('Team Leaderboard: the roster by drills this week with zeros, the top place in gold, my child highlighted, Weekly and Monthly, sort by streak; the coach sees it with no child; nothing overflows at 375px; the Trophy Cabinet shows Getting Started with View All and a badge\u2019s detail (D144)', async () => {
+    await parent.setViewportSize({ width: 375, height: 812 });
+    await parent.goto('/training');
+    await parent.getByRole('radio', { name: 'Leaderboard' }).click();
+    await expect(parent).toHaveURL(/\/training\?tab=leaderboard$/);
+    const table = parent.getByRole('table', { name: 'Team leaderboard, this week' });
+    await expect(table).toBeVisible();
+    // everyone on the roster, the drills Ava did above on top
+    const rows = table.getByRole('row');
+    await expect(rows).toHaveCount(PLAYERS.length + 1);
+    const first = rows.nth(1);
+    await expect(first).toContainText('Ava');
+    await expect(first).toContainText('Your player');
+    await expect(first).toHaveClass(/mine/);
+    await expect(first.getByRole('img', { name: 'Gold, place 1' })).toBeVisible();
+    await expect(table.locator('.prow.mine')).toHaveCount(1);
+    // a teammate with no drills is listed with a zero and no medal
+    const ben = rows.filter({ hasText: 'Ben' });
+    await expect(ben.getByRole('cell').nth(2)).toHaveText('0');
+    await expect(ben.getByRole('img')).toHaveCount(0);
+    // last week had no drills: the card says so
+    await expect(parent.locator('.champcard')).toContainText('Last week\u2019s Training Champion');
+    await expect(parent.locator('.champcard')).toContainText('Nobody did a drill last week');
+    // nothing is wider than the phone, and the four sections fit on one line
+    expect(
+      await parent.evaluate(() => {
+        const main = document.querySelector('.app-main') as HTMLElement;
+        return main.scrollWidth - main.clientWidth;
+      }),
+    ).toBeLessThanOrEqual(0);
+    const segs = await parent.getByRole('radiogroup', { name: 'Training' }).getByRole('radio').all();
+    expect(segs).toHaveLength(4);
+    const tops = await Promise.all(segs.map(async (x) => (await x.boundingBox())?.y));
+    expect(new Set(tops).size).toBe(1);
+    for (const x of segs) {
+      expect(await x.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    // sort by streak and back; the month
+    await parent.getByRole('button', { name: 'Sort by streak' }).click();
+    await expect(rows.nth(1)).toContainText('Ava');
+    await parent.getByRole('button', { name: 'Sort by drills' }).click();
+    await parent.getByRole('radio', { name: 'Monthly' }).click();
+    await expect(parent.getByRole('table', { name: 'Team leaderboard, this month' })).toBeVisible();
+    await expect(parent.locator('.champcard')).toContainText('Last month\u2019s Training Champion');
+    await expect(
+      parent.getByRole('table', { name: 'Team leaderboard, this month' }).getByRole('row').nth(1),
+    ).toContainText('Ava');
+
+    // the coach has no child on the team and still has the leaderboard, not Daily Drills
+    await coach.goto('/training');
+    await expect(coach.getByRole('radio', { name: 'Daily Drills' })).toHaveCount(0);
+    await coach.getByRole('radio', { name: 'Leaderboard' }).click();
+    const coachRows = coach.getByRole('table', { name: 'Team leaderboard, this week' }).getByRole('row');
+    await expect(coachRows).toHaveCount(PLAYERS.length + 1);
+    await expect(coachRows.nth(1)).toContainText('Ava');
+    await expect(coach.locator('.lbtable .prow.mine')).toHaveCount(0);
+
+    // the Trophy Cabinet on the parent's page, above Season
+    await parent.goto('/home');
+    const trophies = parent.locator('.section', { hasText: /^Trophies/ });
+    await expect(trophies).toBeVisible();
+    const order = await parent.locator('.section').allTextContents();
+    expect(order.findIndex((t) => t.startsWith('Trophies'))).toBe(order.indexOf('Season') - 1);
+    const started = parent.locator('.cabinet').getByRole('button', { name: 'Getting Started' });
+    await expect(started).toBeVisible();
+    await expect(started.locator('img')).toHaveAttribute('src', /badges\/small\/getting-started\.png$/);
+    expect(
+      await started.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth),
+    ).toBe(128);
+    await started.click();
+    const detail = parent.getByRole('dialog', { name: 'Getting Started' });
+    await expect(detail.locator('img')).toHaveAttribute('src', /badges\/getting-started\.png$/);
+    await expect(detail).toContainText('First counted drill attempt');
+    await detail.getByRole('button', { name: 'Done' }).click();
+    await expect(detail).toBeHidden();
+    // View All: the fifteen badges, the earned one in colour and the others grey
+    await parent.getByRole('link', { name: 'View all of Ava\u2019s trophies' }).click();
+    await expect(parent).toHaveURL(/\/players\/[0-9a-f-]{36}\/trophies$/);
+    await expect(parent.getByRole('heading', { level: 1, name: 'Trophies' })).toBeVisible();
+    await expect(parent.locator('.collection .badgebtn')).toHaveCount(15);
+    await expect(parent.locator('.collection .badgebtn:not(.unearned)')).toHaveCount(1);
+    await expect(parent.getByRole('button', { name: 'Century Club, not earned yet' })).toBeVisible();
+    expect(
+      await parent.evaluate(() => {
+        const main = document.querySelector('.app-main') as HTMLElement;
+        return main.scrollWidth - main.clientWidth;
+      }),
+    ).toBeLessThanOrEqual(0);
+    await parent.setViewportSize({ width: 412, height: 915 });
+  });
+
   test('library games: the Games section opens Coach’s Call full screen in a frame, and the bar leads back (D124)', async () => {
     await coach.goto('/library');
     await openCategory(coach, 'Games');
@@ -1369,6 +1460,59 @@ test.describe('coach and parent flows', () => {
         .last()
         .getByText('Win'),
     ).toBeVisible();
+  });
+
+  test('badges from the game: Ava\u2019s goal is First Goal and Goal, the shutout a Clean Sheet; the coach gives Golden Glove on the game page and takes it back; the coach sees a player\u2019s cabinet (D144)', async () => {
+    // the coach's game page: Awards under the goals
+    await coach.goto('/team?view=season');
+    await coach.getByRole('radio', { name: 'Season' }).click();
+    await coach
+      .getByRole('link', { name: /vs Tigers/ })
+      .last()
+      .click();
+    const glove = coach.getByRole('button', { name: /Golden Glove/ });
+    await expect(glove).toContainText('Not given for this game');
+    await glove.click();
+    const sheet = coach.getByRole('dialog', { name: 'Give Golden Glove' });
+    await sheet.getByRole('button', { name: /Ava/ }).click();
+    await expect(sheet.getByRole('button', { name: /Ava/ })).toHaveAttribute('aria-pressed', 'true');
+    await sheet.getByRole('button', { name: /Ben/ }).click();
+    await expect(sheet.getByRole('button', { name: /Ben/ })).toHaveAttribute('aria-pressed', 'true');
+    // given by mistake: taken back
+    await sheet.getByRole('button', { name: /Ben/ }).click();
+    await expect(sheet.getByRole('button', { name: /Ben/ })).toHaveAttribute('aria-pressed', 'false');
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(glove).toContainText('Ava');
+    await expect(glove).not.toContainText('Ben');
+
+    // the parent's cabinet: the game's badges and the award, newest first, no more than five
+    await parent.goto('/home');
+    const cabinet = parent.locator('.cabinet');
+    await expect(cabinet.getByRole('button', { name: 'Golden Glove' })).toBeVisible();
+    await expect(cabinet.getByRole('button', { name: 'First Goal' })).toBeVisible();
+    await expect(cabinet.getByRole('button', { name: 'Goal', exact: true })).toBeVisible();
+    await expect(cabinet.getByRole('button', { name: 'Clean Sheet' })).toBeVisible();
+    await expect(cabinet.getByRole('button', { name: 'Getting Started' })).toBeVisible();
+    await expect(cabinet.locator('.badgebtn')).toHaveCount(5);
+    // a parent has no Awards section on the game page
+    await parent.goto('/team?view=season');
+    await parent.getByRole('radio', { name: 'Season' }).click();
+    await parent
+      .getByRole('link', { name: /vs Tigers/ })
+      .last()
+      .click();
+    await expect(parent.getByRole('heading', { level: 1 })).toContainText('Tigers');
+    await expect(parent.getByRole('button', { name: /Golden Glove/ })).toHaveCount(0);
+
+    // the coach sees the same cabinet on the player's page under Team
+    await coach.goto('/team');
+    await coach.getByRole('link', { name: /Ava/ }).first().click();
+    if (!/\/players\/[0-9a-f-]{36}$/.test(coach.url())) {
+      const id = /players\/([0-9a-f-]{36})/.exec(coach.url())?.[1];
+      await coach.goto(`/players/${id}`);
+    }
+    await expect(coach.locator('.section', { hasText: /^Trophies · 5$/ })).toBeVisible();
+    await expect(coach.locator('.cabinet').getByRole('button', { name: 'Golden Glove' })).toBeVisible();
   });
 
   /* ---------- clock-based playing time (D65–D76) ---------- */

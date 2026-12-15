@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      achievements: {
+        Row: {
+          award_type: string
+          category: string
+          created_at: string
+          description: string
+          image: string
+          key: string
+          name: string
+          permanent: boolean
+          qualification: string
+          repeatable: boolean
+          sort_order: number
+          sport: Database["public"]["Enums"]["sport"] | null
+        }
+        Insert: {
+          award_type: string
+          category: string
+          created_at?: string
+          description: string
+          image: string
+          key: string
+          name: string
+          permanent?: boolean
+          qualification: string
+          repeatable?: boolean
+          sort_order?: number
+          sport?: Database["public"]["Enums"]["sport"] | null
+        }
+        Update: {
+          award_type?: string
+          category?: string
+          created_at?: string
+          description?: string
+          image?: string
+          key?: string
+          name?: string
+          permanent?: boolean
+          qualification?: string
+          repeatable?: boolean
+          sort_order?: number
+          sport?: Database["public"]["Enums"]["sport"] | null
+        }
+        Relationships: []
+      }
       board_comments: {
         Row: {
           author_id: string
@@ -521,6 +566,7 @@ export type Database = {
           previous_best_reps: number | null
           previous_best_seconds: number | null
           recorded_by: string | null
+          request_id: string | null
           reps: number | null
           seconds: number | null
           unlocked_level: number | null
@@ -539,6 +585,7 @@ export type Database = {
           previous_best_reps?: number | null
           previous_best_seconds?: number | null
           recorded_by?: string | null
+          request_id?: string | null
           reps?: number | null
           seconds?: number | null
           unlocked_level?: number | null
@@ -557,6 +604,7 @@ export type Database = {
           previous_best_reps?: number | null
           previous_best_seconds?: number | null
           recorded_by?: string | null
+          request_id?: string | null
           reps?: number | null
           seconds?: number | null
           unlocked_level?: number | null
@@ -980,6 +1028,61 @@ export type Database = {
           },
           {
             foreignKeyName: "plate_appearances_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_achievements: {
+        Row: {
+          achievement_key: string
+          awarded_by: string | null
+          created_at: string
+          earned_on: string
+          game_id: string | null
+          id: string
+          player_id: string
+          source_key: string
+        }
+        Insert: {
+          achievement_key: string
+          awarded_by?: string | null
+          created_at?: string
+          earned_on: string
+          game_id?: string | null
+          id?: string
+          player_id: string
+          source_key?: string
+        }
+        Update: {
+          achievement_key?: string
+          awarded_by?: string | null
+          created_at?: string
+          earned_on?: string
+          game_id?: string | null
+          id?: string
+          player_id?: string
+          source_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_achievements_achievement_key_fkey"
+            columns: ["achievement_key"]
+            isOneToOne: false
+            referencedRelation: "achievements"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "player_achievements_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "players"
@@ -2179,7 +2282,13 @@ export type Database = {
         Args: { p_player_id: string }
         Returns: boolean
       }
+      award_game_achievement: {
+        Args: { p_game_id: string; p_key: string; p_player_id: string }
+        Returns: undefined
+      }
+      can_see_leaderboard: { Args: { p_team_id: string }; Returns: boolean }
       can_see_player_stats: { Args: { p_player_id: string }; Returns: boolean }
+      can_see_trophies: { Args: { p_player_id: string }; Returns: boolean }
       can_see_training: { Args: { p_player_id: string }; Returns: boolean }
       can_train: { Args: { p_player_id: string }; Returns: boolean }
       can_write_contact: {
@@ -2592,6 +2701,15 @@ export type Database = {
           user_id: string
         }[]
       }
+      player_trophies: {
+        Args: { p_player_id: string }
+        Returns: {
+          achievement_key: string
+          first_earned_on: string
+          last_earned_on: string
+          times: number
+        }[]
+      }
       player_season_stats: {
         Args: { p_game_id?: string; p_season_id?: string; p_team_id: string }
         Returns: {
@@ -2631,6 +2749,7 @@ export type Database = {
           p_mode?: Database["public"]["Enums"]["drill_mode"]
           p_player_id: string
           p_reps?: number
+          p_request_id?: string
           p_seconds?: number
         }
         Returns: string
@@ -2664,6 +2783,10 @@ export type Database = {
           parent_names: string[]
           player_id: string
         }[]
+      }
+      revoke_game_achievement: {
+        Args: { p_game_id: string; p_key: string; p_player_id: string }
+        Returns: undefined
       }
       rotate_join_code: { Args: { p_team_id: string }; Returns: string }
       rsvp_out_for_game: {
@@ -2852,6 +2975,19 @@ export type Database = {
           last_name: string
           player_id: string
           shirt_size: Database["public"]["Enums"]["shirt_size"]
+        }[]
+      }
+      team_training_leaderboard: {
+        Args: { p_period?: string; p_team_id: string }
+        Returns: Json
+      }
+      training_period: {
+        Args: { p_day: string; p_period: string }
+        Returns: {
+          ends_on: string
+          prev_ends_on: string
+          prev_starts_on: string
+          starts_on: string
         }[]
       }
       team_today: { Args: { p_team_id: string }; Returns: string }

@@ -65,6 +65,7 @@ const attempt = (o: Partial<Attempt> = {}): Attempt => ({
   is_record: false,
   unlocked_level: null,
   old_course: false,
+  request_id: null,
   ...o,
 });
 const time = (o: Partial<Attempt> = {}): Attempt =>

@@ -38,7 +38,8 @@ export default defineConfig({
         // Field artwork is large and per sport; cache it on first use rather than precaching it all.
         // Library games are whole pages of their own (D124): fetched when opened, never precached,
         // and never answered with the app shell.
-        globIgnores: ['**/fields/**', '**/games/**'],
+        // The 512px badge art opens one at a time in a badge's detail; the 128px set is precached.
+        globIgnores: ['**/fields/**', '**/games/**', '**/badges/*.png'],
         navigateFallbackDenylist: [/\/games\//],
         runtimeCaching: [
           {

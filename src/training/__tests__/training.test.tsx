@@ -135,6 +135,7 @@ const attempt = (slug: string, o: Partial<Attempt> = {}): Attempt => ({
   is_record: false,
   unlocked_level: null,
   old_course: false,
+  request_id: null,
   ...o,
 });
 const best = (o: Partial<Best>): Best => ({ reps: null, seconds: null, attempts: 1, ...o });
@@ -289,10 +290,27 @@ describe('Daily Drills (D138, D140, D141)', () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'timer 60' }));
     expect(api.record).toHaveBeenCalledWith(
-      { itemId: 'id-inside-inside-touches', level: 3, mode: 'parent', score: { reps: 41 } },
+      {
+        itemId: 'id-inside-inside-touches',
+        level: 3,
+        mode: 'parent',
+        score: { reps: 41 },
+        requestId: expect.any(String),
+      },
       expect.anything(),
     );
     expect(screen.getByText('the results page')).toBeInTheDocument();
+  });
+
+  it('sends one id per run: Record Score again after a failed save is the same run (D144)', async () => {
+    api.levels = seasoned({ 'inside-inside-touches': at(3) });
+    show();
+    await userEvent.click(screen.getByRole('button', { name: 'timer 60' }));
+    await userEvent.click(screen.getByRole('button', { name: 'timer 60' }));
+    const ids = api.record.mock.calls.map((c) => (c[0] as { requestId: string }).requestId);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids[1]).toBe(ids[0]);
   });
 
   it('shows the personal best of the level the child is on, and no target at the top level', () => {
@@ -329,7 +347,13 @@ describe('Daily Drills (D138, D140, D141)', () => {
     expect(screen.queryByText('Job two.')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'timer 60' }));
     expect(api.record).toHaveBeenCalledWith(
-      { itemId: 'id-inside-inside-touches', level: 2, mode: 'solo', score: { reps: 41 } },
+      {
+        itemId: 'id-inside-inside-touches',
+        level: 2,
+        mode: 'solo',
+        score: { reps: 41 },
+        requestId: expect.any(String),
+      },
       expect.anything(),
     );
   });
@@ -368,7 +392,13 @@ describe('Daily Drills (D138, D140, D141)', () => {
     );
     await user.click(rolls.getByRole('button', { name: 'timer 60' }));
     expect(api.record).toHaveBeenCalledWith(
-      { itemId: 'id-sole-rolls', level: 1, mode: 'parent', score: { reps: 41 } },
+      {
+        itemId: 'id-sole-rolls',
+        level: 1,
+        mode: 'parent',
+        score: { reps: 41 },
+        requestId: expect.any(String),
+      },
       expect.anything(),
     );
   });
@@ -405,7 +435,13 @@ describe('Daily Drills (D138, D140, D141)', () => {
     expect(within(cones).getByText('Target: 10.0 s or less unlocks Level 2')).toBeInTheDocument();
     await user.click(within(cones).getByRole('button', { name: 'stopwatch' }));
     expect(api.record).toHaveBeenCalledWith(
-      { itemId: 'id-cone-dribbling', level: 1, mode: 'parent', score: { seconds: 9.87 } },
+      {
+        itemId: 'id-cone-dribbling',
+        level: 1,
+        mode: 'parent',
+        score: { seconds: 9.87 },
+        requestId: expect.any(String),
+      },
       expect.anything(),
     );
     await user.click(within(cones).getByRole('button', { name: 'More' }));

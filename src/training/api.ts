@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Enums, type Tables } from '@/lib/database.types';
 import { dbError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -206,6 +206,13 @@ export function useBests(playerId: string | undefined) {
   });
 }
 
+/** A score was saved or deleted: the child's training, the leaderboard and their badges (D144). */
+function scoresChanged(qc: QueryClient, playerId: string) {
+  void qc.invalidateQueries({ queryKey: ['training', 'leaderboard'] });
+  void qc.invalidateQueries({ queryKey: ['trophies', 'player', playerId] });
+  return qc.invalidateQueries({ queryKey: trainingKeys.player(playerId) });
+}
+
 /**
  * Record a score. The server decides whether it is a record and whether it unlocks the next level,
  * and marks the drill Done when it is the day's first; it answers with the new attempt's id, which
@@ -219,6 +226,8 @@ export function useRecordAttempt(playerId: string) {
       level: number;
       mode: DrillMode;
       score: Score;
+      /** The run's own id (D144): the same run sent twice is saved once. */
+      requestId: string;
     }): Promise<string> => {
       const { data, error } = await supabase.rpc('record_drill_attempt', {
         p_player_id: playerId,
@@ -226,11 +235,12 @@ export function useRecordAttempt(playerId: string) {
         p_level: v.level,
         ...('reps' in v.score ? { p_reps: v.score.reps } : { p_seconds: v.score.seconds }),
         p_mode: v.mode,
+        p_request_id: v.requestId,
       });
       if (error) throw dbError(error);
       return data;
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: trainingKeys.player(playerId) }),
+    onSettled: () => scoresChanged(qc, playerId),
   });
 }
 
@@ -242,7 +252,7 @@ export function useDeleteAttempt(playerId: string) {
       const { error } = await supabase.rpc('delete_drill_attempt', { p_attempt_id: id });
       if (error) throw dbError(error);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: trainingKeys.player(playerId) }),
+    onSettled: () => scoresChanged(qc, playerId),
   });
 }
 
