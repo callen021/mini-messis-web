@@ -941,6 +941,8 @@
 /* Four Training tabs (D144) on a 375px screen: smaller type, and a label that still will not fit
    is cut short; the bar never makes the page scroll sideways. */
 .seg.wide.tabs4 button {
+  /* as wide as its label plus an equal share of what is left: "Library" gives room to "Leaderboard" */
+  flex: 1 1 auto;
   min-width: 0;
   padding: 9px 2px;
   font-size: 13px;
