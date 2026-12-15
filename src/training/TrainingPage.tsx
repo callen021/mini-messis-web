@@ -76,6 +76,7 @@ export function TrainingPage() {
         <Segmented<TrainingTab>
           wide
           label="Training"
+          className={tabs.length > 3 ? 'tabs4' : undefined}
           value={tab}
           onChange={(t) => setSearch(t === tabs[0] ? {} : { tab: t }, { replace: true })}
           options={tabs.map((t) => ({ value: t, label: TAB_LABEL[t] }))}

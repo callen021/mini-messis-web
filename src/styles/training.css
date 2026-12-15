@@ -938,6 +938,22 @@
   color: var(--tint);
 }
 
+/* Four Training tabs (D144) on a 375px screen: smaller type, and a label that still will not fit
+   is cut short; the bar never makes the page scroll sideways. */
+.seg.wide.tabs4 button {
+  min-width: 0;
+  padding: 9px 2px;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 430px) {
+  .seg.wide.tabs4 button {
+    font-size: 15px;
+  }
+}
+
 /* ---------- Trophy Cabinet (D144) ---------- */
 .badgebtn {
   display: grid;
