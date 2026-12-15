@@ -37,6 +37,8 @@ import { positionName } from '@/sports/positions';
 import { type Player } from '@/teams/api';
 import { useCurrentTeam } from '@/teams/TeamContext';
 import { StreakIndicators } from '@/training/StreakIndicator';
+import { TROPHY_SPORTS } from '@/trophies/api';
+import { TrophyCabinet } from '@/trophies/TrophyCabinet';
 import { ChildSwitcher } from './children';
 import { useMyKids } from './useMyKids';
 import { nextEvent } from './next';
@@ -52,7 +54,8 @@ function useNow(stepMs = 30_000): Date {
 }
 
 /**
- * The child's tab (D53): my child, the next event, their positions, season, skills and details.
+ * The child's tab (D53): my child, the next event, their positions, trophies (D144, soccer), season,
+ * skills and details.
  * A parent lands here; a coach or assistant with a linked child on the team has it too (D135).
  * With two or more children the name on top switches between them, remembered on the device.
  */
@@ -320,6 +323,15 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
         )}
         <Row to="/team" label="Whole team rotation" link chevron />
       </Group>
+
+      {/* the Trophy Cabinet (D144): soccer, and a child whose link a coach confirmed */}
+      {confirmed && TROPHY_SPORTS.includes(sport) && (
+        <TrophyCabinet
+          playerId={child.id}
+          playerName={child.first_name}
+          from={{ to: '/home', label: child.first_name }}
+        />
+      )}
 
       <Section>Season</Section>
       <Link

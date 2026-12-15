@@ -55,6 +55,8 @@ import { useGameClock } from '@/clock/api';
 import { capNote } from '@/clock/clock';
 import { PlayingTimeSection } from '@/clock/PlayingTimeSection';
 import { GameWent } from '@/training/GameWent';
+import { TROPHY_SPORTS } from '@/trophies/api';
+import { GameAwards } from '@/trophies/GameAwards';
 import { GameStats } from './GameStats';
 import { directionsUrl } from './directions';
 import { EditScoreSheet } from './EditScoreSheet';
@@ -621,6 +623,11 @@ function GameDetail({ game }: { game: GameWithScore }) {
             )}
           </Group>
         </>
+      )}
+
+      {/* coach awards (D144): Golden Glove and The Wall for this game */}
+      {isStaff && !isUpcoming && TROPHY_SPORTS.includes(sport) && (
+        <GameAwards gameId={game.id} players={roster} />
       )}
 
       {hasStats && !isUpcoming && (team.tracked_stats.length > 0 || statList.length > 0) && (

@@ -2150,3 +2150,83 @@ different plays: it gets one rep of each, at most five (First Touch "From the Si
 Up!" 4, "Read the Field", "Check Your Shoulder" and "Game Speed" 5; Where Do I Go? "No Hints" 4;
 Pass & MOVE "Read the Play" and "Match Day Chaos" 5). Only the `reps` numbers changed. Stars are
 the average of the reps, so nothing else depends on the count; stars already earned stay.
+
+## 2026-12-15 — Team Leaderboard and Trophy Cabinet
+
+### D144. A team training leaderboard and a trophy cabinet, soccer only
+
+This replaces two earlier rules. D130 said the streak would never become a ranking, and D133 said
+other parents see nothing of a child's training. From here a soccer team has a leaderboard of
+at-home drills, and every parent with a confirmed child on the team sees each player's name as
+the roster shows it, their drill count and their streak. Everything else in D133 stands: the
+training tables themselves, scores, levels, times and Home skill results stay closed to other
+parents. Other sports see neither feature.
+
+**The leaderboard** (Training, a fourth tab after Skill Tests).
+
+- _One point per drill attempt_, whichever drill and level, with no daily limit; doing a drill
+  again counts again. A Done from before attempts existed (D128 to D138) has no attempt and
+  counts as one point. A deleted attempt counts for nothing. Games, badges and skill tests add
+  nothing. Nothing is summed and stored: the points are read from the rows each time.
+- _One run, one record._ The app gives each run an id (`home_drill_attempts.request_id`) and
+  `record_drill_attempt` saves the same run once, so a double tap or a retry is one point.
+- _Weekly_ is Monday to Sunday, _Monthly_ the calendar month, both in the team's timezone.
+- Everyone on the roster is listed, with nothing next to a place until the first drill. Ties
+  share a place (1, 1, 3). Gold, silver and bronze for places one to three. Sorted by drills, or
+  by streak from the column heading. A parent's own child is highlighted where they stand.
+- The streak shown is the one on the child's Training page (D130), counted the same way.
+- _Who sees it_ (`can_see_leaderboard`): coaches and assistant coaches, and a parent who is an
+  active member with a confirmed link to a child on the roster. An unconfirmed parent does not.
+- Archived players are left off.
+
+**Training Champions.** When a week or a month has ended, everyone tied for the most drills,
+above zero, is its champion and gets the badge, dated the last day of the period. Last period's
+champions are shown above the table. An archived player keeps past championships.
+
+**The Trophy Cabinet.** Fifteen badges (`achievements`), each with a row per time it was earned
+(`player_achievements`, unique on player, badge and `source_key`, so nothing is awarded twice).
+
+| Badge                     | Earned by                                                 | How often       |
+| ------------------------- | --------------------------------------------------------- | --------------- |
+| First Goal                | first recorded goal                                       | once            |
+| Goal                      | each recorded goal                                        | every goal      |
+| Hat Trick                 | three or more goals in one game                           | once a game     |
+| First Assist              | first recorded assist                                     | once            |
+| Assist                    | each recorded assist                                      | every assist    |
+| Playmaker                 | three or more assists in one game                         | once a game     |
+| Golden Glove              | given by a coach for a game                               | once a game     |
+| The Wall                  | given by a coach for a game                               | once a game     |
+| Clean Sheet               | played in a finished game the other team did not score in | once a game     |
+| Getting Started           | first counted drill                                       | once            |
+| On Fire                   | a 7-day streak                                            | once, kept      |
+| Unstoppable               | a 30-day streak                                           | once, kept      |
+| Century Club              | 100 counted drills                                        | once            |
+| Weekly Training Champion  | most drills in a week                                     | every week won  |
+| Monthly Training Champion | most drills in a month                                    | every month won |
+
+- _No scheduled job and nothing written when the thing happens._ `sync_team_achievements` works
+  out what each player should hold from the records as they stand, adds what is missing and
+  removes what no longer qualifies. It runs when a leaderboard or a cabinet is opened. So a goal
+  edited or removed after a game takes its badges with it, and a deleted drill can take back
+  Getting Started or Century Club. On Fire and Unstoppable are the exception: once earned they
+  stay.
+- _Clean Sheet._ The game is finished, has no goal for the other team, and the player was on the
+  field (a stint) or in the lineup, and was not marked unavailable. A finished game nobody scored
+  in the app counts as a clean sheet; that is accepted.
+- _A goal with no scorer recorded_ gives nobody a badge.
+- _Golden Glove and The Wall_ are given and taken back on the game's page (Awards) by the head
+  coach or any assistant coach, once the game has started, to any number of players.
+- _Where it shows._ On Home under the next game for a parent's confirmed child, and on the
+  player's page for coaches: the five most recent, and View All for the whole collection, earned
+  in colour with a count, the rest grey. Tapping a badge says how it is earned and when it was.
+- _Who sees a child's trophies_ (`can_see_trophies`): the team's coaches and assistant coaches
+  and the child's confirmed parent. Nobody sees another child's cabinet.
+- _History._ `achievement_backfill_preview()` and `achievement_backfill()` are for the SQL editor
+  only. The backfill is the same sync, so running it twice adds nothing. Where the day a streak
+  badge was reached cannot be worked out, it is dated the day of the backfill.
+- _Artwork._ `public/badges` (512 px, for the detail sheet, fetched when opened) and
+  `public/badges/small` (128 px, precached). Supplied and approved; not to be redrawn.
+- _Another sport later_ is more rows in `achievements` and a branch in
+  `achievement_candidates`; no new tables.
+- Undo: `scripts/rollback-leaderboard-trophies.sql`, and the Git tag `pre-leaderboard-trophies`.
+- pgTAP: `supabase/tests/36_leaderboard_trophies.test.sql`.

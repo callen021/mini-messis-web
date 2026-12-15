@@ -222,6 +222,13 @@ export const routes: RouteObject[] = [
                         ),
                       },
                       {
+                        // a player's whole badge collection (D144)
+                        path: '/players/:playerId/trophies',
+                        element: lazyPage(() =>
+                          import('@/trophies/TrophiesPage').then((m) => ({ default: m.TrophiesPage })),
+                        ),
+                      },
+                      {
                         path: '/players/:playerId/skills',
                         element: lazyPage(() =>
                           import('@/skills/PlayerSkillsPage').then((m) => ({ default: m.PlayerSkillsPage })),

@@ -14,6 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
+      achievements: {
+        Row: {
+          award_type: string
+          category: string
+          created_at: string
+          description: string
+          image: string
+          key: string
+          name: string
+          permanent: boolean
+          qualification: string
+          repeatable: boolean
+          sort_order: number
+          sport: Database["public"]["Enums"]["sport"] | null
+        }
+        ComputedFields: never
+        Insert: {
+          award_type: string
+          category: string
+          created_at?: string
+          description: string
+          image: string
+          key: string
+          name: string
+          permanent?: boolean
+          qualification: string
+          repeatable?: boolean
+          sort_order?: number
+          sport?: Database["public"]["Enums"]["sport"] | null
+        }
+        Update: {
+          award_type?: string
+          category?: string
+          created_at?: string
+          description?: string
+          image?: string
+          key?: string
+          name?: string
+          permanent?: boolean
+          qualification?: string
+          repeatable?: boolean
+          sort_order?: number
+          sport?: Database["public"]["Enums"]["sport"] | null
+        }
+        Relationships: []
+      }
       board_comments: {
         Row: {
           author_id: string
@@ -24,6 +70,7 @@ export type Database = {
           post_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -63,6 +110,7 @@ export type Database = {
           team_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -99,6 +147,7 @@ export type Database = {
           team_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           last_read_at?: string
           team_id: string
@@ -125,7 +174,7 @@ export type Database = {
           clock_seconds: number | null
           created_at: string
           created_by: string | null
-          deleted_stints: Json
+          deleted_stints: NonNullable<Json>
           first_serve_before: string | null
           formation_before: string | null
           game_id: string
@@ -138,12 +187,13 @@ export type Database = {
           slots_before: Json | null
           undone_at: string | null
         }
+        ComputedFields: never
         Insert: {
           bench_before?: string[] | null
           clock_seconds?: number | null
           created_at?: string
           created_by?: string | null
-          deleted_stints?: Json
+          deleted_stints?: NonNullable<Json>
           first_serve_before?: string | null
           formation_before?: string | null
           game_id: string
@@ -161,7 +211,7 @@ export type Database = {
           clock_seconds?: number | null
           created_at?: string
           created_by?: string | null
-          deleted_stints?: Json
+          deleted_stints?: NonNullable<Json>
           first_serve_before?: string | null
           formation_before?: string | null
           game_id?: string
@@ -203,6 +253,7 @@ export type Database = {
           team_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           game_id?: string | null
           id?: string
@@ -270,6 +321,7 @@ export type Database = {
           player_id: string
           set_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           game_id: string
@@ -313,6 +365,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           game_id: string
           notes?: string
@@ -350,6 +403,7 @@ export type Database = {
           number_snapshot: string | null
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           game_id: string
@@ -420,6 +474,7 @@ export type Database = {
           vb_first_serve: string | null
           vb_serving: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           clock_auto_paused?: boolean
@@ -522,9 +577,11 @@ export type Database = {
           previous_best_seconds: number | null
           recorded_by: string | null
           reps: number | null
+          request_id: string | null
           seconds: number | null
           unlocked_level: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           done_on: string
@@ -540,6 +597,7 @@ export type Database = {
           previous_best_seconds?: number | null
           recorded_by?: string | null
           reps?: number | null
+          request_id?: string | null
           seconds?: number | null
           unlocked_level?: number | null
         }
@@ -558,6 +616,7 @@ export type Database = {
           previous_best_seconds?: number | null
           recorded_by?: string | null
           reps?: number | null
+          request_id?: string | null
           seconds?: number | null
           unlocked_level?: number | null
         }
@@ -589,6 +648,7 @@ export type Database = {
           player_id: string
           recorded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           done_on?: string
@@ -634,6 +694,7 @@ export type Database = {
           set_at: string
           set_by: string | null
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           level: number
@@ -676,6 +737,7 @@ export type Database = {
           run_on: string
           seconds: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -720,6 +782,7 @@ export type Database = {
           id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           code_tried: string
@@ -739,7 +802,7 @@ export type Database = {
           age_max: number | null
           age_min: number | null
           category: string
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           is_published: boolean
@@ -749,11 +812,12 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           age_max?: number | null
           age_min?: number | null
           category: string
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           is_published?: boolean
@@ -767,7 +831,7 @@ export type Database = {
           age_max?: number | null
           age_min?: number | null
           category?: string
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           is_published?: boolean
@@ -791,6 +855,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -832,6 +897,7 @@ export type Database = {
           position_role: string
           slot_index: number
         }
+        ComputedFields: never
         Insert: {
           auto_picked?: boolean
           lineup_id: string
@@ -876,6 +942,7 @@ export type Database = {
           team_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bench_order?: string[]
           created_at?: string
@@ -935,6 +1002,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -987,6 +1055,69 @@ export type Database = {
           },
         ]
       }
+      player_achievements: {
+        Row: {
+          achievement_key: string
+          awarded_by: string | null
+          created_at: string
+          earned_on: string
+          game_id: string | null
+          id: string
+          player_id: string
+          source_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          achievement_key: string
+          awarded_by?: string | null
+          created_at?: string
+          earned_on: string
+          game_id?: string | null
+          id?: string
+          player_id: string
+          source_key?: string
+        }
+        Update: {
+          achievement_key?: string
+          awarded_by?: string | null
+          created_at?: string
+          earned_on?: string
+          game_id?: string | null
+          id?: string
+          player_id?: string
+          source_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_achievements_achievement_key_fkey"
+            columns: ["achievement_key"]
+            isOneToOne: false
+            referencedRelation: "achievements"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "player_achievements_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "game_scores"
+            referencedColumns: ["game_id"]
+          },
+          {
+            foreignKeyName: "player_achievements_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_allergies: {
         Row: {
           allergens: string[]
@@ -997,6 +1128,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           allergens?: string[]
           notes?: string | null
@@ -1040,6 +1172,7 @@ export type Database = {
           updated_by: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -1086,6 +1219,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           birthdate?: string | null
           player_id: string
@@ -1122,6 +1256,7 @@ export type Database = {
           unlisted_child_name: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -1162,6 +1297,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           group_key: string
           level?: Database["public"]["Enums"]["position_pref"]
@@ -1195,6 +1331,7 @@ export type Database = {
           player_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           carried_from?: string | null
           carried_streak?: number
@@ -1236,6 +1373,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           batting_order?: number | null
@@ -1281,6 +1419,7 @@ export type Database = {
           practice_id: string
           set_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           player_id: string
@@ -1329,6 +1468,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -1400,6 +1540,7 @@ export type Database = {
           theme: Database["public"]["Enums"]["theme"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
@@ -1447,6 +1588,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           assist_player_id?: string | null
           clock_seconds?: number | null
@@ -1520,6 +1662,7 @@ export type Database = {
           starts_on: string | null
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ends_on?: string | null
@@ -1565,6 +1708,7 @@ export type Database = {
           updated_by: string | null
           value: number
         }
+        ComputedFields: never
         Insert: {
           attempts?: number | null
           conditions?: string | null
@@ -1632,6 +1776,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -1690,6 +1835,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           clock_seconds?: number | null
           created_at?: string
@@ -1759,6 +1905,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           clock_end?: number | null
           clock_start: number
@@ -1822,21 +1969,22 @@ export type Database = {
       team_library_overrides: {
         Row: {
           item_id: string
-          params: Json
+          params: NonNullable<Json>
           team_id: string
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           item_id: string
-          params?: Json
+          params?: NonNullable<Json>
           team_id: string
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           item_id?: string
-          params?: Json
+          params?: NonNullable<Json>
           team_id?: string
           updated_at?: string
           updated_by?: string | null
@@ -1874,6 +2022,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -1918,7 +2067,7 @@ export type Database = {
         Row: {
           archived_at: string | null
           clock_periods: number
-          colors: Json
+          colors: NonNullable<Json>
           created_at: string
           has_gk: boolean
           id: string
@@ -1947,10 +2096,11 @@ export type Database = {
           vb_set_points: number
           vb_win_by_two: boolean
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           clock_periods?: number
-          colors?: Json
+          colors?: NonNullable<Json>
           created_at?: string
           has_gk?: boolean
           id?: string
@@ -1982,7 +2132,7 @@ export type Database = {
         Update: {
           archived_at?: string | null
           clock_periods?: number
-          colors?: Json
+          colors?: NonNullable<Json>
           created_at?: string
           has_gk?: boolean
           id?: string
@@ -2028,6 +2178,7 @@ export type Database = {
           id: string
           member_id: string
         }
+        ComputedFields: never
         Insert: {
           child_name: string
           created_at?: string
@@ -2059,6 +2210,7 @@ export type Database = {
           points: number | null
           side: Database["public"]["Enums"]["score_side"] | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "score_events_game_id_fkey"
@@ -2082,10 +2234,34 @@ export type Database = {
           them: number | null
           us: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
+      achievement_backfill: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      achievement_backfill_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          achievement: string
+          awards: number
+          players: number
+          team: string
+        }[]
+      }
+      achievement_candidates: {
+        Args: { p_team_id: string }
+        Returns: {
+          achievement_key: string
+          earned_on: string
+          game_id: string
+          player_id: string
+          source_key: string
+        }[]
+      }
       admin_add_member: {
         Args: {
           p_email: string
@@ -2107,7 +2283,7 @@ export type Database = {
         Returns: undefined
       }
       admin_list_teams: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           archived_at: string
           assistants: number
@@ -2125,7 +2301,7 @@ export type Database = {
         }[]
       }
       admin_list_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           display_name: string
@@ -2149,6 +2325,10 @@ export type Database = {
       }
       archive_player: { Args: { p_player_id: string }; Returns: undefined }
       archive_player_core: { Args: { p_player_id: string }; Returns: undefined }
+      award_game_achievement: {
+        Args: { p_game_id: string; p_key: string; p_player_id: string }
+        Returns: undefined
+      }
       bench_apply: {
         Args: { p_append: string[]; p_lineup_id: string; p_remove: string[] }
         Returns: undefined
@@ -2175,12 +2355,14 @@ export type Database = {
         Args: { p_player_id: string; p_shared: boolean }
         Returns: boolean
       }
+      can_see_leaderboard: { Args: { p_team_id: string }; Returns: boolean }
       can_see_player_private: {
         Args: { p_player_id: string }
         Returns: boolean
       }
       can_see_player_stats: { Args: { p_player_id: string }; Returns: boolean }
       can_see_training: { Args: { p_player_id: string }; Returns: boolean }
+      can_see_trophies: { Args: { p_player_id: string }; Returns: boolean }
       can_train: { Args: { p_player_id: string }; Returns: boolean }
       can_write_contact: {
         Args: { p_player_id: string; p_user_id: string }
@@ -2208,7 +2390,10 @@ export type Database = {
       }
       clock_check_bench: {
         Args: {
-          p_game: Database["public"]["Tables"]["games"]["Row"]
+          p_game: Omit<
+            Database["public"]["Tables"]["games"]["Row"],
+            Database["public"]["Tables"]["games"]["ComputedFields"]
+          >
           p_player: string
         }
         Returns: undefined
@@ -2217,7 +2402,10 @@ export type Database = {
         Args: {
           p_at: number
           p_op: string
-          p_stint: Database["public"]["Tables"]["stints"]["Row"]
+          p_stint: Omit<
+            Database["public"]["Tables"]["stints"]["Row"],
+            Database["public"]["Tables"]["stints"]["ComputedFields"]
+          >
         }
         Returns: undefined
       }
@@ -2486,7 +2674,7 @@ export type Database = {
           updated_by: string
         }[]
       }
-      generate_join_code: { Args: never; Returns: string }
+      generate_join_code: { Args: Record<PropertyKey, never>; Returns: string }
       guardian_contact_row: {
         Args: { p_player_id: string; p_user_id: string }
         Returns: undefined
@@ -2518,7 +2706,7 @@ export type Database = {
       is_guardian_of: { Args: { p_player_id: string }; Returns: boolean }
       is_linked_to: { Args: { p_player_id: string }; Returns: boolean }
       is_owner: { Args: { p_team_id: string }; Returns: boolean }
-      is_platform_admin: { Args: never; Returns: boolean }
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: { p_team_id: string }; Returns: boolean }
       is_stat_keeper: { Args: { p_team_id: string }; Returns: boolean }
       keep_stats: { Args: { p_game_id: string }; Returns: undefined }
@@ -2557,7 +2745,7 @@ export type Database = {
         Returns: undefined
       }
       my_pending_requests: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           member_id: string
@@ -2624,6 +2812,15 @@ export type Database = {
           walks: number
         }[]
       }
+      player_trophies: {
+        Args: { p_player_id: string }
+        Returns: {
+          achievement_key: string
+          first_earned_on: string
+          last_earned_on: string
+          times: number
+        }[]
+      }
       record_drill_attempt: {
         Args: {
           p_item_id: string
@@ -2631,6 +2828,7 @@ export type Database = {
           p_mode?: Database["public"]["Enums"]["drill_mode"]
           p_player_id: string
           p_reps?: number
+          p_request_id?: string
           p_seconds?: number
         }
         Returns: string
@@ -2657,6 +2855,10 @@ export type Database = {
       restore_skill_tests: {
         Args: { p_team_id: string; p_tests?: Json }
         Returns: number
+      }
+      revoke_game_achievement: {
+        Args: { p_game_id: string; p_key: string; p_player_id: string }
+        Returns: undefined
       }
       roster_directory: {
         Args: { p_team_id: string }
@@ -2690,7 +2892,7 @@ export type Database = {
         }[]
       }
       sees_all_stats: { Args: { p_team_id: string }; Returns: boolean }
-      server_time: { Args: never; Returns: string }
+      server_time: { Args: Record<PropertyKey, never>; Returns: string }
       set_batting_order: {
         Args: { p_player_ids: string[]; p_team_id: string }
         Returns: undefined
@@ -2819,6 +3021,20 @@ export type Database = {
           longest_streak: number
         }[]
       }
+      streak_reached_on: {
+        Args: {
+          p_carried: number
+          p_carried_from: string
+          p_days: string[]
+          p_length: number
+          p_today: string
+        }
+        Returns: string
+      }
+      sync_team_achievements: {
+        Args: { p_team_id: string }
+        Returns: undefined
+      }
       team_allergy_summary: {
         Args: { p_team_id: string }
         Returns: {
@@ -2855,7 +3071,28 @@ export type Database = {
         }[]
       }
       team_today: { Args: { p_team_id: string }; Returns: string }
+      team_training_leaderboard: {
+        Args: { p_period?: string; p_team_id: string }
+        Returns: Json
+      }
       training_active_days: { Args: { p_player_id: string }; Returns: string[] }
+      training_period: {
+        Args: { p_day: string; p_period: string }
+        Returns: {
+          ends_on: string
+          prev_ends_on: string
+          prev_starts_on: string
+          starts_on: string
+        }[]
+      }
+      training_points: {
+        Args: { p_team_id: string }
+        Returns: {
+          at: string
+          done_on: string
+          player_id: string
+        }[]
+      }
       training_streak: {
         Args: { p_player_id: string }
         Returns: {
@@ -2863,6 +3100,13 @@ export type Database = {
           current_streak: number
           longest_streak: number
           today_counts: boolean
+        }[]
+      }
+      training_streak_counts: {
+        Args: { p_player_id: string }
+        Returns: {
+          current_streak: number
+          longest_streak: number
         }[]
       }
       transfer_ownership: {
@@ -2934,7 +3178,10 @@ export type Database = {
         Args: {
           p_set: number
           p_sets: number
-          p_team: Database["public"]["Tables"]["teams"]["Row"]
+          p_team: Omit<
+            Database["public"]["Tables"]["teams"]["Row"],
+            Database["public"]["Tables"]["teams"]["ComputedFields"]
+          >
         }
         Returns: number
       }

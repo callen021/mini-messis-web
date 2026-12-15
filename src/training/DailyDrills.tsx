@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Footer, Group, Section } from '@/components/List';
 import { useToast } from '@/components/Toast';
+import { newId } from '@/lib/id';
 import { errorMessage } from '@/lib/supabase';
 import { type SportKey } from '@/sports/types';
 import {
@@ -52,6 +53,9 @@ export function DailyDrills({ playerId, playerName, sport, today }: DailyDrillsP
   const markDone = useMarkDone(playerId, today);
   const record = useRecordAttempt(playerId);
   const setLevel = useSetDrillLevel(playerId);
+  // One id per run (D144), kept until the score is saved: tapping Record Score twice, or again
+  // after a failed request, sends the same run and the server saves it once.
+  const runIds = useRef(new Map<string, string>());
   const asked = search.get('drill');
   const [open, setOpen] = useState<string | null>(asked);
   // null until the parent taps: open by itself only when one of the other drills was asked for
@@ -127,16 +131,22 @@ export function DailyDrills({ playerId, playerName, sport, today }: DailyDrillsP
         best={bests.data?.get(bestKey(d.id, level.level)) ?? null}
         attempts={byDrill.get(d.id) ?? NONE}
         busy={busy}
-        onRecord={(lv, mode, score) =>
+        onRecord={(lv, mode, score) => {
+          const run = `${d.id}:${lv}:${JSON.stringify(score)}`;
+          const requestId = runIds.current.get(run) ?? newId();
+          runIds.current.set(run, requestId);
           record.mutate(
-            { itemId: d.id, level: lv, mode, score },
+            { itemId: d.id, level: lv, mode, score, requestId },
             {
-              onSuccess: (id) => void navigate(`/training/result/${id}`),
+              onSuccess: (id) => {
+                runIds.current.delete(run);
+                void navigate(`/training/result/${id}`);
+              },
               // the attempt stays on the card, so Record Score can be tapped again
               onError: (e) => toast(errorMessage(e)),
             },
-          )
-        }
+          );
+        }}
         onDone={(lv, mode) =>
           markDone.mutate({ itemId: d.id, level: lv, mode }, { onError: (e) => toast(errorMessage(e)) })
         }

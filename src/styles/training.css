@@ -830,3 +830,257 @@
   text-align: center;
   font-size: 15px;
 }
+
+/* ---------- Team Leaderboard (D144) ---------- */
+.leaderboard .seg {
+  margin-top: 4px;
+}
+.champcard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 16px 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--tint-soft);
+}
+.champcard .cup {
+  font-size: 30px;
+  line-height: 1;
+}
+.champcard p {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--text2);
+}
+.champcard small {
+  font-size: 12px;
+}
+.champcard b {
+  font-size: 18px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.lbtable .prow {
+  gap: 8px;
+  min-height: 48px;
+}
+.lbtable .rank {
+  flex: none;
+  width: 28px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--text2);
+}
+.lbtable .medal {
+  font-size: 20px;
+  line-height: 1;
+}
+.lbtable .pname {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lbtable .pname small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--tint);
+}
+.lbtable .lbnum {
+  flex: none;
+  width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lbtable .lbnum.hot {
+  font-weight: 700;
+}
+.lbtable .streak .flame {
+  margin-right: 3px;
+  font-size: 14px;
+}
+.lbtable .streak .flame.cold {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+/* the signed-in parent's own child, highlighted where they stand */
+.lbtable .prow.mine {
+  background: var(--tint-soft);
+}
+.lbtable .prow.mine .pname {
+  font-weight: 600;
+}
+.lbhead {
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text2);
+}
+.lbsort {
+  border: 0;
+  background: none;
+  min-height: 36px;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.lbsort.on {
+  color: var(--tint);
+}
+
+/* ---------- Trophy Cabinet (D144) ---------- */
+.badgebtn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.badgebtn .art {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.badgebtn img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.badgebtn.unearned img {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+.badgebtn:active img {
+  transform: scale(0.96);
+}
+.badgebtn .times {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--on-tint);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.badgebtn .name {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.badgebtn.unearned .name {
+  color: var(--text2);
+}
+.cabinetrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 14px;
+}
+.cabinetrow .badges {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 48px));
+  gap: 8px;
+  min-width: 0;
+}
+.cabinetrow .none {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--text2);
+}
+.cabinetrow .viewall {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tint);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.collection {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding: 16px 14px;
+}
+.collection .badgebtn .art {
+  max-width: 96px;
+}
+.badgedetail {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.badgedetail img {
+  width: min(56vw, 220px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.badgedetail img.unearned {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.badgedetail h3 {
+  margin: 4px 0 0;
+}
+.badgedetail .what {
+  margin: 0;
+  color: var(--text2);
+}
+.badgedetail dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  width: 100%;
+  margin: 10px 0 0;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.badgedetail dt {
+  color: var(--text2);
+}
+.badgedetail dd {
+  margin: 0;
+}
+.awardrow .icon img {
+  width: 30px;
+  height: 30px;
+}
+.awardhint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--text2);
+  text-align: center;
+}
