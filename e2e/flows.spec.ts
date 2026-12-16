@@ -409,10 +409,11 @@ test.describe('coach and parent flows', () => {
     await expect(parent.getByRole('heading', { level: 1, name: 'Ava' })).toBeVisible();
     await expect(parent.getByText('Next up')).toBeVisible();
     await expect(parent.getByRole('link', { name: /vs Tigers/ })).toBeVisible();
-    await expect(parent.getByText('Ava in the next game')).toBeVisible();
+    // nothing about the next game's lineup on Home (D145)
+    await expect(parent.getByText('Ava in the next game')).toHaveCount(0);
     await expect(parent.getByText('Personal bests', { exact: false })).toBeVisible();
     await expect(parent.getByLabel('Shirt size')).toBeVisible(); // a guardian may edit details
-    await expect(parent.getByRole('link', { name: 'Whole team rotation' })).toBeVisible();
+    await expect(parent.getByRole('link', { name: 'Whole team rotation' })).toHaveCount(0);
   });
 
   test("contact card: approval made the parent a contact; roster shows parents' names (D57)", async () => {
@@ -1298,7 +1299,7 @@ test.describe('coach and parent flows', () => {
 
   test('snack signup: the coach turns it on, the family claims the game, Home and the schedule show it, can’t make it asks to release (D115)', async () => {
     await parent.goto('/home');
-    await expect(parent.getByRole('link', { name: /Snack signup/ })).toHaveCount(0);
+    await expect(parent.getByRole('link', { name: /Snacks for/ })).toHaveCount(0);
     await coach.goto('/settings');
     await coach
       .getByRole('radiogroup', { name: 'Snack signup' })
@@ -1311,7 +1312,12 @@ test.describe('coach and parent flows', () => {
     ).toHaveAttribute('aria-checked', 'true');
     // the parent: the link, the list with the allergy summary on top, one tap to claim
     await parent.goto('/home');
-    await parent.getByRole('link', { name: /Snack signup/ }).click();
+    // the card names the game it is for, under its own heading and not the Next up card (D145)
+    const snackCard = parent.getByRole('link', { name: /Snacks for \w+’s game/ });
+    await expect(snackCard).toContainText('vs Tigers');
+    await expect(snackCard).toContainText('nobody has signed up yet');
+    await expect(parent.locator('.homecard').getByRole('link', { name: /Snacks for/ })).toHaveCount(0);
+    await snackCard.click();
     await expect(parent).toHaveURL(/\/snacks$/);
     await expect(parent.locator('.row').filter({ hasText: 'Allergies on the team' })).toContainText(
       'Peanuts, Kiwi',
@@ -1326,6 +1332,9 @@ test.describe('coach and parent flows', () => {
     // Home's Next up card and the game page say so, with the allergies to mind
     await parent.goto('/home');
     await expect(parent.getByText('You’re bringing snacks.')).toBeVisible();
+    await expect(parent.getByRole('link', { name: /Snacks for \w+’s game/ })).toContainText(
+      'you’re bringing them',
+    );
     await expect(parent.locator('.snacknote')).toContainText('Peanuts, Kiwi');
     await parent.goto('/games');
     await expect(parent.getByRole('img', { name: 'Snacks: Ava’s family' })).toHaveClass(/taken/);
@@ -1493,6 +1502,54 @@ test.describe('coach and parent flows', () => {
     // the coach's game page: Awards under the goals
     await coach.goto('/team?view=season');
     await coach.getByRole('radio', { name: 'Season' }).click();
+    await coach
+      .getByRole('link', { name: /vs Tigers/ })
+      .last()
+      .click();
+    // a finished game (D145): Back names the Season it was opened from and the Team tab stays lit
+    await expect(coach.locator('.backrow')).toContainText('Season');
+    await expect(coach.getByRole('navigation', { name: 'Main' }).locator('.tab.active')).toHaveText('Team');
+    // what happened comes first, the arrangements last; an empty note for parents is not shown
+    const heads = (await coach.locator('.page .section').allTextContents()).map((t) => t.trim());
+    const at = (re: RegExp) => heads.findIndex((h) => re.test(h));
+    expect(at(/^Awards/)).toBe(0);
+    expect(at(/^Goals/)).toBeGreaterThan(at(/^Awards/));
+    expect(at(/^Player stats/)).toBeGreaterThan(at(/^Goals/));
+    expect(at(/^(Lineups|Playing time)/)).toBeGreaterThan(at(/^Player stats/));
+    expect(at(/^Attendance/)).toBeGreaterThan(at(/^(Lineups|Playing time)/));
+    expect(at(/^Details/)).toBeGreaterThan(at(/^Attendance/));
+    if (!(await coach.getByText('Wear white', { exact: false }).count())) {
+      expect(at(/^Note for parents/)).toBe(-1);
+    }
+    // the other team's goals are one line that opens; ours stay listed one by one
+    await coach.getByRole('button', { name: 'Add goal' }).click();
+    const theirs = coach.getByRole('dialog', { name: 'Goal · vs Tigers' });
+    await theirs.getByRole('button', { name: 'Add opponent goal' }).click();
+    await expect(theirs).toBeHidden();
+    const goalLog = coach
+      .locator('.section', { hasText: /^Goals · 3$/ })
+      .locator('xpath=following-sibling::*[1]');
+    const oppLine = goalLog.getByRole('button', { name: 'Opponent goals: 1' });
+    await expect(oppLine).toHaveAttribute('aria-expanded', 'false');
+    await expect(goalLog.getByRole('button', { name: /Ava/ })).toBeVisible();
+    await expect(goalLog.getByRole('button', { name: /^(?!Undo).*Tigers goal/ })).toHaveCount(0);
+    await oppLine.click();
+    await expect(oppLine).toHaveAttribute('aria-expanded', 'true');
+    await goalLog.getByRole('button', { name: /^(?!Undo).*Tigers goal/ }).click();
+    await coach
+      .getByRole('dialog', { name: 'Edit goal' })
+      .getByRole('button', { name: 'Delete this goal' })
+      .click();
+    await coach
+      .getByRole('dialog', { name: 'Delete goal?' })
+      .getByRole('button', { name: 'Delete goal' })
+      .click();
+    await expect(coach.locator('.section', { hasText: /^Goals · 2$/ })).toBeVisible();
+    await expect(coach.getByRole('button', { name: /Opponent goals/ })).toHaveCount(0);
+    // Back returns to the Season view
+    await coach.locator('.backrow .back').click();
+    await expect(coach).toHaveURL(/\/team(\?|$)/);
+    await expect(coach.getByRole('link', { name: /Last game/ })).toBeVisible();
     await coach
       .getByRole('link', { name: /vs Tigers/ })
       .last()

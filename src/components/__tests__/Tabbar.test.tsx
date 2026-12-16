@@ -73,4 +73,25 @@ describe('Tabbar', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     expect(screen.getByRole('heading', { name: 'Settings page' })).toBeInTheDocument();
   });
+
+  it('on a game page, lights the tab the game was opened from (D145)', () => {
+    const all = [...tabs, { to: '/games', label: 'Schedule', icon: <TeamIcon /> }];
+    const active = (state?: unknown) => {
+      const view = render(
+        <MemoryRouter initialEntries={[{ pathname: '/games/g1', state }]}>
+          <Tabbar tabs={all} />
+        </MemoryRouter>,
+      );
+      const lit = screen
+        .getAllByRole('link')
+        .filter((l) => l.classList.contains('active'))
+        .map((l) => l.textContent);
+      view.unmount();
+      return lit;
+    };
+    expect(active()).toEqual(['Schedule']); // opened directly: the Schedule's own page
+    expect(active({ from: '/team?view=season', fromLabel: 'Season' })).toEqual(['Team']);
+    expect(active({ from: '/games' })).toEqual(['Schedule']);
+    expect(active({ from: '/settings/season' })).toEqual(['']); // the gear
+  });
 });

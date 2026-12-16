@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { LoadingScreen, useIsStaff } from '@/auth/guards';
 import { useStartCheck } from '@/clock/useStartCheck';
 import { AttendanceSection } from '@/rsvp/AttendanceSection';
@@ -54,6 +54,7 @@ import { DirectionsIcon } from '@/components/icons';
 import { useGameClock } from '@/clock/api';
 import { capNote } from '@/clock/clock';
 import { PlayingTimeSection } from '@/clock/PlayingTimeSection';
+import { type PlayerBackState, playerBack } from '@/skills/playerBack';
 import { GameWent } from '@/training/GameWent';
 import { TROPHY_SPORTS } from '@/trophies/api';
 import { GameAwards } from '@/trophies/GameAwards';
@@ -76,13 +77,20 @@ import { PlateAppearanceSheet } from './PlateAppearanceSheet';
 import { ScorePanel } from './ScorePanel';
 import { describeEvent, scoreNoun } from './scoring';
 
+/** Back goes to the page that opened the game (D145), or to the Schedule when nothing did. */
+function useGameBack() {
+  const state = (useLocation().state ?? {}) as PlayerBackState;
+  return playerBack(state, { to: '/games', label: 'Schedule' });
+}
+
 export function GamePage() {
   const { gameId } = useParams<{ gameId: string }>();
+  const back = useGameBack();
   const game = useGame(gameId);
   if (game.isPending) return <LoadingScreen />;
   if (!game.data) {
     return (
-      <Page title="Game" back={{ to: '/games', label: 'Schedule' }}>
+      <Page title="Game" back={back}>
         <p className="sub">This game is no longer available.</p>
       </Page>
     );
@@ -99,6 +107,7 @@ function GameDetail({ game }: { game: GameWithScore }) {
   const toast = useToast();
   const sheet = useActionSheet();
   const navigate = useNavigate();
+  const back = useGameBack();
   const { formationFor, forms } = useFormations();
   const currentSeason = useCurrentSeason(game.team_id); // the game's own team: it may be viewed from another
   // a game of a past season is viewable, never editable (D94)
@@ -147,6 +156,8 @@ function GameDetail({ game }: { game: GameWithScore }) {
   const [editing, setEditing] = useState<ScoreEvent | null>(null);
   const [paEditing, setPaEditing] = useState<PlateAppearance | null>(null);
   const [paAdding, setPaAdding] = useState(false);
+  /** A finished game lists the other team's scores behind one line (D145). */
+  const [themOpen, setThemOpen] = useState(false);
 
   const roster = players.data ?? [];
   const names = makeNameLookup(roster, snapshots.data ?? []);
@@ -351,59 +362,41 @@ function GameDetail({ game }: { game: GameWithScore }) {
     </>
   );
 
-  return (
-    <Page
-      title={`vs ${game.opponent}`}
-      documentTitle={`vs ${game.opponent}`}
-      sub={meta}
-      back={{ to: '/games', label: 'Schedule' }}
-    >
-      {!isUpcoming && <Scoreline big us={game.us} them={game.them} />}
-      {isLive && (
-        <KeeperBar
-          game={game}
-          viewer={viewer}
-          busy={keep.isPending}
-          onKeep={() => keep.mutate(game.id, { onError, onSuccess: () => toast('You keep the stats') })}
-          always
-        />
-      )}
-      {isLive && clockMode && gameClock.data?.autoPaused && (
-        <p className="sub capnote" role="status">
-          {capNote(gameClock.data, team.period_minutes)}
-        </p>
-      )}
-      {isStaff && pastSeason && (
-        <Footer className="noprint">
-          Past season · read-only. A platform admin can switch the current season back.
-        </Footer>
-      )}
-      {canLog && (
-        <Toolbar className="noprint">
-          {canEdit && isUpcoming && (
-            <Button onClick={startFlow} disabled={anotherLive || start.isPending}>
-              {anotherLive ? 'Finish the current game first' : 'Start game'}
-            </Button>
-          )}
-          {(isLive || isDone) && (
-            <Button variant="tinted" onClick={() => setScoring(true)}>
-              Add {S.scoring.panel === 'points' ? 'score' : noun}
-              {hasStats && team.tracked_stats.length ? ' or stat' : ''}
-            </Button>
-          )}
-          {canEdit && isLive && isBaseball && (
-            <Button variant="gray" onClick={addInning} disabled={savePlan.isPending}>
-              + Inning
-            </Button>
-          )}
-          {canEdit && isLive && (
-            <Button onClick={() => void finishFlow()} disabled={finish.isPending}>
-              Finish game
-            </Button>
-          )}
-        </Toolbar>
-      )}
+  const eventRow = (ev: (typeof sortedLog)[number]) => {
+    const kind = S.scoring.events.find((k) => k.type === ev.event_type);
+    const kindName = kind?.noun ?? noun;
+    const who =
+      ev.side === 'them'
+        ? `${game.opponent} ${kindName}`
+        : ev.hidden
+          ? (kindName[0]?.toUpperCase() ?? '') + kindName.slice(1) // another family's child: name withheld (D56)
+          : names.name(ev.scorer_player_id) || 'Unknown scorer';
+    const detail = [
+      ev.side === 'them' ? 'Opponent' : 'Us',
+      ev.side === 'us' && S.scoring.events.length > 1 ? kind?.noun : '',
+      ev.side === 'us' && ev.assist_player_id ? `assist ${names.name(ev.assist_player_id) || 'Unknown'}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return (
+      <Row
+        key={ev.id}
+        onClick={canEdit ? () => setEditing(ev) : undefined}
+        label={
+          <>
+            {eventTag(periodName, ev) && <PeriodTag>{eventTag(periodName, ev)}</PeriodTag>}
+            {who}
+          </>
+        }
+        detail={detail}
+        value={S.scoring.panel === 'points' ? `+${ev.points}` : undefined}
+        chevron={canEdit}
+      />
+    );
+  };
 
+  const detailsBlock = (
+    <>
       <Section>Details</Section>
       <Group>
         {canEdit ? (
@@ -516,28 +509,51 @@ function GameDetail({ game }: { game: GameWithScore }) {
         )}
         <Row link onClick={calendar} label="Add to calendar" detail="Saves this game as a calendar event" />
       </Group>
-      <Section>Note for parents</Section>
-      <Group>
-        {canEdit ? (
-          <Textarea
-            className="notes"
-            aria-label="Note for parents"
-            defaultValue={game.parent_notes ?? ''}
-            placeholder="Wear white · arrive 20 minutes early"
-            rows={2}
-            maxLength={500}
-            onBlur={(e) => {
-              const v = e.target.value.trim() || null;
-              if (v !== game.parent_notes) {
-                patch({ parent_notes: v });
-                toast('Note saved');
-              }
-            }}
-          />
-        ) : (
-          <Row label={game.parent_notes ?? 'No notes from the coach.'} />
-        )}
-      </Group>
+    </>
+  );
+
+  const noteBlock = (
+    <>
+      {isDone ? (
+        game.parent_notes && (
+          <>
+            <Section>Note for parents</Section>
+            <Group>
+              <Row label={game.parent_notes} />
+            </Group>
+          </>
+        )
+      ) : (
+        <>
+          <Section>Note for parents</Section>
+          <Group>
+            {canEdit ? (
+              <Textarea
+                className="notes"
+                aria-label="Note for parents"
+                defaultValue={game.parent_notes ?? ''}
+                placeholder="Wear white · arrive 20 minutes early"
+                rows={2}
+                maxLength={500}
+                onBlur={(e) => {
+                  const v = e.target.value.trim() || null;
+                  if (v !== game.parent_notes) {
+                    patch({ parent_notes: v });
+                    toast('Note saved');
+                  }
+                }}
+              />
+            ) : (
+              <Row label={game.parent_notes ?? 'No notes from the coach.'} />
+            )}
+          </Group>
+        </>
+      )}
+    </>
+  );
+
+  const attendanceBlock = (
+    <>
       {isStaff ? (
         <AttendanceSection event={{ kind: 'game', id: game.id }} />
       ) : (
@@ -551,9 +567,23 @@ function GameDetail({ game }: { game: GameWithScore }) {
           }
         />
       )}
+    </>
+  );
 
-      <SnackSection event={{ kind: 'game', id: game.id }} slot={game} open={isUpcoming} />
+  const snacksBlock = (
+    <>
+      {isDone ? (
+        game.snack_player_id && (
+          <SnackSection event={{ kind: 'game', id: game.id }} slot={game} open={false} readOnly />
+        )
+      ) : (
+        <SnackSection event={{ kind: 'game', id: game.id }} slot={game} open={isUpcoming} />
+      )}
+    </>
+  );
 
+  const lineScoreBlock = (
+    <>
       {!isUpcoming && (S.scoring.panel !== 'goal' || isVolleyball) && log.length > 0 && periodCount > 1 && (
         <>
           <Section>{isBaseball ? 'Line score' : `By ${periodName.toLowerCase()}`}</Section>
@@ -571,47 +601,35 @@ function GameDetail({ game }: { game: GameWithScore }) {
           </Group>
         </>
       )}
+    </>
+  );
 
+  const goalsBlock = (
+    <>
       {!isUpcoming && (
         <>
           <Section>
             {unit} · {game.us + game.them}
           </Section>
           <Group>
-            {sortedLog.map((ev) => {
-              const kind = S.scoring.events.find((k) => k.type === ev.event_type);
-              const kindName = kind?.noun ?? noun;
-              const who =
-                ev.side === 'them'
-                  ? `${game.opponent} ${kindName}`
-                  : ev.hidden
-                    ? (kindName[0]?.toUpperCase() ?? '') + kindName.slice(1) // another family's child: name withheld (D56)
-                    : names.name(ev.scorer_player_id) || 'Unknown scorer';
-              const detail = [
-                ev.side === 'them' ? 'Opponent' : 'Us',
-                ev.side === 'us' && S.scoring.events.length > 1 ? kind?.noun : '',
-                ev.side === 'us' && ev.assist_player_id
-                  ? `assist ${names.name(ev.assist_player_id) || 'Unknown'}`
-                  : '',
-              ]
-                .filter(Boolean)
-                .join(' · ');
-              return (
-                <Row
-                  key={ev.id}
-                  onClick={canEdit ? () => setEditing(ev) : undefined}
-                  label={
-                    <>
-                      {eventTag(periodName, ev) && <PeriodTag>{eventTag(periodName, ev)}</PeriodTag>}
-                      {who}
-                    </>
-                  }
-                  detail={detail}
-                  value={S.scoring.panel === 'points' ? `+${ev.points}` : undefined}
-                  chevron={canEdit}
-                />
-              );
-            })}
+            {/* a finished game (D145): our scores one by one, the other team's behind one line */}
+            {isDone ? (
+              <>
+                {sortedLog.filter((ev) => ev.side === 'us').map(eventRow)}
+                {game.them > 0 && (
+                  <Row
+                    onClick={() => setThemOpen((o) => !o)}
+                    aria-expanded={themOpen}
+                    className={themOpen ? 'themrow open' : 'themrow'}
+                    label={`Opponent ${unit.toLowerCase()}: ${game.them}`}
+                    chevron
+                  />
+                )}
+                {themOpen && sortedLog.filter((ev) => ev.side === 'them').map(eventRow)}
+              </>
+            ) : (
+              sortedLog.map(eventRow)
+            )}
             {sortedLog.length === 0 && <Row label={`No ${unit.toLowerCase()} recorded.`} />}
             {canEdit && lastEvent && (
               <Row
@@ -624,12 +642,20 @@ function GameDetail({ game }: { game: GameWithScore }) {
           </Group>
         </>
       )}
+    </>
+  );
 
+  const awardsBlock = (
+    <>
       {/* coach awards (D144): Golden Glove and The Wall for this game */}
       {isStaff && !isUpcoming && TROPHY_SPORTS.includes(sport) && (
         <GameAwards gameId={game.id} players={roster} />
       )}
+    </>
+  );
 
+  const statLogBlock = (
+    <>
       {hasStats && !isUpcoming && (team.tracked_stats.length > 0 || statList.length > 0) && (
         <>
           <Section>Stats · {statList.length}</Section>
@@ -659,7 +685,11 @@ function GameDetail({ game }: { game: GameWithScore }) {
           </Group>
         </>
       )}
+    </>
+  );
 
+  const atBatsBlock = (
+    <>
       {isBaseball && !isUpcoming && (
         <>
           <Section>At-bats · {paList.length}</Section>
@@ -690,13 +720,21 @@ function GameDetail({ game }: { game: GameWithScore }) {
           </Group>
         </>
       )}
+    </>
+  );
 
-      {!isStaff && <GameWent game={game} />}
+  const wentBlock = <>{!isStaff && <GameWent game={game} />}</>;
 
+  const playerStatsBlock = (
+    <>
       {!isUpcoming && (
         <GameStats gameId={game.id} live={isLive} from={{ to: `/games/${game.id}`, label: 'Game' }} />
       )}
+    </>
+  );
 
+  const playingTimeBlock = (
+    <>
       {clockMode && !isUpcoming ? (
         <PlayingTimeSection
           gameId={game.id}
@@ -754,7 +792,11 @@ function GameDetail({ game }: { game: GameWithScore }) {
           </Group>
         </>
       )}
+    </>
+  );
 
+  const coachBlock = (
+    <>
       {canEdit && (
         <>
           <Section>Coaching notes</Section>
@@ -781,6 +823,90 @@ function GameDetail({ game }: { game: GameWithScore }) {
           </Group>
         </>
       )}
+    </>
+  );
+
+  return (
+    <Page title={`vs ${game.opponent}`} documentTitle={`vs ${game.opponent}`} sub={meta} back={back}>
+      {!isUpcoming && <Scoreline big us={game.us} them={game.them} />}
+      {isLive && (
+        <KeeperBar
+          game={game}
+          viewer={viewer}
+          busy={keep.isPending}
+          onKeep={() => keep.mutate(game.id, { onError, onSuccess: () => toast('You keep the stats') })}
+          always
+        />
+      )}
+      {isLive && clockMode && gameClock.data?.autoPaused && (
+        <p className="sub capnote" role="status">
+          {capNote(gameClock.data, team.period_minutes)}
+        </p>
+      )}
+      {isStaff && pastSeason && (
+        <Footer className="noprint">
+          Past season · read-only. A platform admin can switch the current season back.
+        </Footer>
+      )}
+      {canLog && (
+        <Toolbar className="noprint">
+          {canEdit && isUpcoming && (
+            <Button onClick={startFlow} disabled={anotherLive || start.isPending}>
+              {anotherLive ? 'Finish the current game first' : 'Start game'}
+            </Button>
+          )}
+          {(isLive || isDone) && (
+            <Button variant="tinted" onClick={() => setScoring(true)}>
+              Add {S.scoring.panel === 'points' ? 'score' : noun}
+              {hasStats && team.tracked_stats.length ? ' or stat' : ''}
+            </Button>
+          )}
+          {canEdit && isLive && isBaseball && (
+            <Button variant="gray" onClick={addInning} disabled={savePlan.isPending}>
+              + Inning
+            </Button>
+          )}
+          {canEdit && isLive && (
+            <Button onClick={() => void finishFlow()} disabled={finish.isPending}>
+              Finish game
+            </Button>
+          )}
+        </Toolbar>
+      )}
+
+      {isDone ? (
+        // a finished game (D145): what happened first, the arrangements last
+        <>
+          {awardsBlock}
+          {lineScoreBlock}
+          {goalsBlock}
+          {statLogBlock}
+          {atBatsBlock}
+          {playerStatsBlock}
+          {playingTimeBlock}
+          {attendanceBlock}
+          {wentBlock}
+          {snacksBlock}
+          {detailsBlock}
+          {noteBlock}
+        </>
+      ) : (
+        <>
+          {detailsBlock}
+          {noteBlock}
+          {attendanceBlock}
+          {snacksBlock}
+          {lineScoreBlock}
+          {goalsBlock}
+          {awardsBlock}
+          {statLogBlock}
+          {atBatsBlock}
+          {wentBlock}
+          {playerStatsBlock}
+          {playingTimeBlock}
+        </>
+      )}
+      {coachBlock}
 
       {canLog && (
         <>

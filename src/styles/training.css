@@ -425,6 +425,12 @@
   min-height: 44px;
   padding: 0 4px;
 }
+/* "Didn’t go" beside "We went" (the Training list) */
+.wentbtns {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
 .wentmark {
   display: grid;
   place-items: center;

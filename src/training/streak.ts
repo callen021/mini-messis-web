@@ -62,3 +62,10 @@ export function practiceStarted(
   if (p.status === 'cancelled') return false;
   return eventStarted(p.practice_date, p.start_time, nowStamp);
 }
+
+/** "Team practice", "Team games", "Team practice and game": the heading says what is listed. */
+export function wentHeading(practices: number, games: number): string {
+  const p = practices === 0 ? '' : practices === 1 ? 'practice' : 'practices';
+  const g = games === 0 ? '' : games === 1 ? 'game' : 'games';
+  return `Team ${[p, g].filter(Boolean).join(' and ')}`;
+}

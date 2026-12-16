@@ -47,6 +47,9 @@ import { scheduleEvents } from './schedule-ics';
 import { ScorePanel } from './ScorePanel';
 import { describeEvent, scoreNoun } from './scoring';
 
+/** A game opened from the Schedule goes back in history, so the list keeps its place (D145). */
+const FROM_SCHEDULE = { from: '/games', fromLabel: 'Schedule' } as const;
+
 /** A schedule row's two detail lines: bold date and time, then the quieter place / notes. */
 function When({ date, time, end }: { date: string; time: string | null; end?: string | null }) {
   const t = fmtTime(time);
@@ -140,6 +143,7 @@ function GameRow({
     <div className="rowwrap">
       <Row
         to={`/games/${g.id}`}
+        state={FROM_SCHEDULE}
         className={directions ? 'hasdir' : undefined}
         label={`vs ${g.opponent}`}
         detail={
@@ -421,7 +425,7 @@ function LiveGameCard({ game }: { game: GameWithScore }) {
   return (
     <Group className="livecard">
       <Row
-        onClick={() => void navigate(`/games/${game.id}`)}
+        onClick={() => void navigate(`/games/${game.id}`, { state: FROM_SCHEDULE })}
         label={<b>In progress · vs {game.opponent}</b>}
         detail={`${fmtDate(game.game_date)} · ${recorded} · tap for details`}
       >

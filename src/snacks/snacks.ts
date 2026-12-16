@@ -4,6 +4,7 @@
    server enforces the cap and who may claim.
    ===================================================================== */
 
+import { WEEKDAY_SHORT, weekdayOf } from '@/games/recurrence';
 import { type Enums } from '@/lib/database.types';
 
 export type SnackMode = Enums<'snack_mode'>;
@@ -16,6 +17,12 @@ export const SNACK_MODE_LABEL: Record<SnackMode, string> = {
 
 export const snackWanted = (mode: SnackMode | null | undefined, kind: 'game' | 'practice'): boolean =>
   mode === 'both' || (mode === 'games' && kind === 'game');
+
+/** "Snacks for Sat’s game": the snack card says which event it is for. */
+export function snackCardLabel(ev: { kind: 'game' | 'practice'; date: string }): string {
+  const day = weekdayOf(ev.date);
+  return `Snacks for ${day === null ? 'the next' : `${WEEKDAY_SHORT[day]}’s`} ${ev.kind}`;
+}
 
 /** "Nolan’s family": the slot is the family's, so either parent sees and changes it. */
 export const familyLabel = (firstName: string): string => `${firstName}’s family`;

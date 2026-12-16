@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { claimsByPlayer, familyLabel, snackCapOf, snackMarkLabel, snackWanted } from '../snacks';
+import {
+  claimsByPlayer,
+  familyLabel,
+  snackCapOf,
+  snackCardLabel,
+  snackMarkLabel,
+  snackWanted,
+} from '../snacks';
 
 describe('snack signup helpers (D115)', () => {
   it('the setting decides which events take a family', () => {
@@ -50,5 +57,12 @@ describe('snack signup helpers (D115)', () => {
     expect(snackMarkLabel({ snack_player_id: 'zz', snack_flagged: false }, nameOf).label).toBe(
       'Snacks: a family',
     );
+  });
+});
+
+describe('snackCardLabel', () => {
+  it('names the day and the kind of event the snacks are for', () => {
+    expect(snackCardLabel({ kind: 'game', date: '2026-12-19' })).toBe('Snacks for Sat’s game');
+    expect(snackCardLabel({ kind: 'practice', date: '2026-12-15' })).toBe('Snacks for Tue’s practice');
   });
 });

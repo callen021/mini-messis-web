@@ -1051,7 +1051,9 @@ export function ClockFieldPage() {
               )}
               <Button
                 variant={fullTime || matchOver ? 'primary' : 'tinted'}
-                onClick={() => void navigate(`/games/${live.id}`)}
+                onClick={() =>
+                  void navigate(`/games/${live.id}`, { state: { from: '/field', fromLabel: S.field } })
+                }
               >
                 {fullTime || matchOver ? 'Finish on the game page' : 'Finish match'}
               </Button>
@@ -1078,7 +1080,12 @@ export function ClockFieldPage() {
                 </Button>
               )}
               {!fullTime && N === 1 && (
-                <Button variant="tinted" onClick={() => void navigate(`/games/${live.id}`)}>
+                <Button
+                  variant="tinted"
+                  onClick={() =>
+                    void navigate(`/games/${live.id}`, { state: { from: '/field', fromLabel: S.field } })
+                  }
+                >
                   Finish game
                 </Button>
               )}
@@ -1097,7 +1104,13 @@ export function ClockFieldPage() {
                 </Button>
               )}
               {fullTime && (
-                <Button onClick={() => void navigate(`/games/${live.id}`)}>Finish on the game page</Button>
+                <Button
+                  onClick={() =>
+                    void navigate(`/games/${live.id}`, { state: { from: '/field', fromLabel: S.field } })
+                  }
+                >
+                  Finish on the game page
+                </Button>
               )}
             </Toolbar>
           ) : (

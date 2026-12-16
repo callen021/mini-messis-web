@@ -11,13 +11,39 @@ import { useSnackFamily } from './useSnackFamily';
  * with the team's allergy summary for that family, Sign up / Release for parents, and the
  * coach's Assign with the "can't make it" flag.
  */
-export function SnackSection({ event, slot, open }: { event: EventRef; slot: SnackSlot; open: boolean }) {
+export function SnackSection({
+  event,
+  slot,
+  open,
+  readOnly = false,
+}: {
+  event: EventRef;
+  slot: SnackSlot;
+  open: boolean;
+  /** A finished game: who brought them, with nothing to tap. */
+  readOnly?: boolean;
+}) {
   const { teamId, team } = useCurrentTeam();
   const f = useSnackFamily();
   if (!snackWanted(team.snack_signup, event.kind)) return null;
   const who = slot.snack_player_id ? f.nameOf(slot.snack_player_id) : undefined;
   const mine = f.isMine(slot);
   const label = !slot.snack_player_id ? 'Open' : who ? familyLabel(who) : 'A family';
+  if (readOnly) {
+    return (
+      <>
+        <Section>Snacks</Section>
+        <Group>
+          <Row
+            className="snackrow"
+            icon="🍎"
+            iconColor="var(--green)"
+            label={mine ? 'You brought the snacks' : `${label} brought the snacks`}
+          />
+        </Group>
+      </>
+    );
+  }
   return (
     <>
       <Section>Snacks</Section>
@@ -56,7 +82,7 @@ export function SnackSection({ event, slot, open }: { event: EventRef; slot: Sna
         )}
       </Group>
       {!f.isStaff && (
-        <Footer>One family per {event.kind}; the full list is under Snack signup on your Home tab.</Footer>
+        <Footer>One family per {event.kind}; the full list is under Snacks on your Home tab.</Footer>
       )}
     </>
   );

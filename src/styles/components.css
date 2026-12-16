@@ -147,6 +147,10 @@
   margin-right: 2px;
   flex: none;
 }
+/* a row that opens what follows it (the opponent line on a finished game, D145) */
+.row.themrow.open .chev {
+  transform: rotate(45deg);
+}
 .row.link {
   color: var(--tint);
   font-weight: 400;

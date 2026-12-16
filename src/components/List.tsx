@@ -81,6 +81,8 @@ export interface RowProps {
   className?: string;
   style?: CSSProperties;
   'aria-label'?: string;
+  /** For a button row that opens and closes what follows it. */
+  'aria-expanded'?: boolean;
 }
 
 /**
@@ -104,6 +106,7 @@ export function Row({
   className,
   style,
   'aria-label': ariaLabel,
+  'aria-expanded': ariaExpanded,
 }: RowProps) {
   const cls = cn('row', link && 'link', destructive && 'destructive', className);
   const isEmoji = typeof icon === 'string';
@@ -145,6 +148,7 @@ export function Row({
         onClick={onClick}
         disabled={disabled}
         aria-label={ariaLabel}
+        aria-expanded={ariaExpanded}
       >
         {content}
       </button>

@@ -24,7 +24,7 @@ import { toEnginePeriods } from '@/lineups/convert';
 import { errorMessage } from '@/lib/supabase';
 import { AllergiesSection } from '@/players/AllergiesSection';
 import { AllergySummary } from '@/players/AllergySummary';
-import { snackWanted } from '@/snacks/snacks';
+import { familyLabel, snackCardLabel, snackWanted } from '@/snacks/snacks';
 import { useSnackFamily } from '@/snacks/useSnackFamily';
 import { DetailsSection } from '@/players/DetailsSection';
 import { useRsvps, useSetRsvp } from '@/rsvp/api';
@@ -130,6 +130,31 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
   const row = stats.data?.find((r) => r.player_id === child.id);
   const inPlan = periods.some((q) => q.slots.includes(child.id));
 
+  // the next event the team's snack setting covers: with "games" that is never a practice
+  const snackEvent =
+    schedule.find(
+      (it) =>
+        snackWanted(team.snack_signup, it.kind) &&
+        !(it.kind === 'practice' && it.practice.status === 'cancelled'),
+    ) ?? null;
+  const snackSlot = snackEvent ? (snackEvent.kind === 'game' ? snackEvent.game : snackEvent.practice) : null;
+  const snackWho = snackSlot?.snack_player_id ? snack.nameOf(snackSlot.snack_player_id) : undefined;
+  const snackDetail = !snackEvent
+    ? undefined
+    : [
+        snackEvent.kind === 'game' ? `vs ${snackEvent.game.opponent}` : null,
+        fmtDate(snackEvent.date),
+        !snackSlot?.snack_player_id
+          ? 'nobody has signed up yet'
+          : kids.some((k) => k.id === snackSlot.snack_player_id)
+            ? 'you’re bringing them'
+            : snackWho
+              ? familyLabel(snackWho)
+              : 'a family has signed up',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
   const addToCalendar = () => {
     if (!next) return;
     const events = scheduleEvents([next], team.name);
@@ -144,6 +169,7 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
       <Group className="livecard">
         <Row
           to={`/games/${live.id}`}
+          state={{ from: '/home', fromLabel: child.first_name }}
           label={<b>In progress · vs {live.opponent}</b>}
           detail={`US ${live.us} – ${live.them} THEM · tap for the score and lineup`}
           chevron
@@ -189,6 +215,7 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
       <Group className="homecard">
         <Row
           to={href}
+          state={isGame ? { from: '/home', fromLabel: child.first_name } : undefined}
           label={
             <>
               <b>{title}</b> <span className="countdown">{countdown(date, time, now)}</span>
@@ -270,59 +297,70 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
     <>
       <Section>{live ? 'Right now' : 'Next up'}</Section>
       {nextCard}
-      {team.snack_signup !== 'off' && (
-        <Group>
-          <Row
-            to="/snacks"
-            icon="🍎"
-            iconColor="var(--green)"
-            label="Snack signup"
-            detail={`Who brings snacks to each ${team.snack_signup === 'both' ? 'game and practice' : 'game'}`}
-            chevron
-          />
-        </Group>
+      {/* the child's place in a game in progress; nothing about the next game (the Field tab has it) */}
+      {live && (
+        <>
+          <Section>{child.first_name} in this game</Section>
+          <Group>
+            {team.time_mode === 'clock' ? (
+              <ChildClockRow child={child} live={live} periods={periods} formationFor={formationFor} />
+            ) : N === 0 || !inPlan ? (
+              <Row
+                label={
+                  N === 0
+                    ? 'The coach hasn’t set a lineup yet'
+                    : `${child.first_name} isn’t in the lineup yet`
+                }
+                detail="Positions appear here as soon as the coach assigns them. The Team tab shows everyone."
+              />
+            ) : (
+              <div className="prow stack homepos">
+                <div className="qchips">
+                  {periods.map((q, qi) => {
+                    const f = formationFor(q.formation);
+                    const i = q.slots.indexOf(child.id);
+                    const pos = i < 0 ? undefined : f.positions[i];
+                    const col = pos ? (colors[S.group(pos.role)] ?? '#888') : undefined;
+                    const full = pos ? positionName(S, pos.code, pos.role) : 'Sitting out';
+                    return (
+                      <div key={qi} className="qcell">
+                        <span className="qlab">{chipLabel(S, N, qi)}</span>
+                        <span
+                          className={`qchip${pos ? ' on' : ' empty'}`}
+                          style={col ? { background: col, color: textColor(col) } : undefined}
+                          aria-label={`${S.periodName(N)} ${qi + 1}: ${full}`}
+                          title={full}
+                        >
+                          {pos?.code ?? '–'}
+                        </span>
+                        <span className="qname">{pos ? full : 'out'}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </Group>
+        </>
       )}
 
-      <Section>{live ? `${child.first_name} in this game` : `${child.first_name} in the next game`}</Section>
-      <Group>
-        {team.time_mode === 'clock' ? (
-          <ChildClockRow child={child} live={live} periods={periods} formationFor={formationFor} />
-        ) : N === 0 || !inPlan ? (
-          <Row
-            label={
-              N === 0 ? 'The coach hasn’t set a lineup yet' : `${child.first_name} isn’t in the lineup yet`
-            }
-            detail="Positions appear here as soon as the coach assigns them. The Team tab shows everyone."
-          />
-        ) : (
-          <div className="prow stack homepos">
-            <div className="qchips">
-              {periods.map((q, qi) => {
-                const f = formationFor(q.formation);
-                const i = q.slots.indexOf(child.id);
-                const pos = i < 0 ? undefined : f.positions[i];
-                const col = pos ? (colors[S.group(pos.role)] ?? '#888') : undefined;
-                const full = pos ? positionName(S, pos.code, pos.role) : 'Sitting out';
-                return (
-                  <div key={qi} className="qcell">
-                    <span className="qlab">{chipLabel(S, N, qi)}</span>
-                    <span
-                      className={`qchip${pos ? ' on' : ' empty'}`}
-                      style={col ? { background: col, color: textColor(col) } : undefined}
-                      aria-label={`${S.periodName(N)} ${qi + 1}: ${full}`}
-                      title={full}
-                    >
-                      {pos?.code ?? '–'}
-                    </span>
-                    <span className="qname">{pos ? full : 'out'}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        <Row to="/team" label="Whole team rotation" link chevron />
-      </Group>
+      {/* snack signup (D115): its own section, named for the event it is for, and only when the
+          team's snack setting covers something coming up */}
+      {snackEvent && (
+        <>
+          <Section>Snacks</Section>
+          <Group>
+            <Row
+              to="/snacks"
+              icon="🍎"
+              iconColor="var(--green)"
+              label={snackCardLabel(snackEvent)}
+              detail={snackDetail}
+              chevron
+            />
+          </Group>
+        </>
+      )}
 
       {/* the Trophy Cabinet (D144): soccer, and a child whose link a coach confirmed */}
       {confirmed && TROPHY_SPORTS.includes(sport) && (

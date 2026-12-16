@@ -2230,3 +2230,45 @@ champions are shown above the table. An archived player keeps past championships
   `achievement_candidates`; no new tables.
 - Undo: `scripts/rollback-leaderboard-trophies.sql`, and the Git tag `pre-leaderboard-trophies`.
 - pgTAP: `supabase/tests/36_leaderboard_trophies.test.sql`.
+
+## 2026-12-15 — Home, Training list and finished-game cleanup
+
+### D145. A tidier Home, a shorter "We went" list, a finished game told in order
+
+No new features and no database change.
+
+**Home (the child's tab).**
+
+- The "[Child] in the next game" section is gone, with its starting position and the "Whole team
+  rotation" link. While a game is in progress the "[Child] in this game" section stays.
+- _Snacks_ has its own heading, away from the Next up card, and names the event it is for:
+  "Snacks for Sat's game", with the opponent, the date and who has signed up. It is the next
+  upcoming event the team's snack setting covers, so with "Games" it is never a practice; with
+  nothing coming up, or snacks off, there is no card.
+
+**Training, the "We went" list.**
+
+- An event is listed from its start until the end of the following day (the team's days), down
+  from a week.
+- "Didn't go" sits beside "We went". It takes the row off the list and records nothing, so it
+  cannot count toward the streak. It is remembered on the device (`localStorage`), not in the
+  database: the other parent's phone still lists the event until it drops off the next day.
+- The heading says what is listed: "Team practice", "Team games", "Team practice and game".
+- The same question on a practice's or a game's own page is unchanged.
+
+**A finished game's page** (upcoming and live games are laid out as before).
+
+- Order: the score, Awards, Goals, Player stats, Playing time (or Lineups), Attendance, Snacks,
+  Details, Note for parents, then the coach's notes and Delete. A sport's line score, stat log
+  and at-bats sit with the Goals as before.
+- _Goals._ Ours are listed one by one with scorer and assist, and a coach can still edit them.
+  The other team's are one line, "Opponent goals: 25", which opens on a tap to the same editable
+  rows.
+- _Note for parents_ is hidden when empty and read-only when not, for coaches too.
+- _Snacks_ shows only when a family signed up, as "Ava's family brought the snacks", with
+  nothing to tap.
+
+**Back from a game.** A game page goes back to the page that opened it (Season, Schedule, Home,
+the Field) by going back in history, so that page keeps its place; opened directly, Back is the
+Schedule. The tab bar lights the tab the game was opened from. The opener says so in the link's
+router state (`from`, `fromLabel`), the pattern player pages already use (D57, D61).

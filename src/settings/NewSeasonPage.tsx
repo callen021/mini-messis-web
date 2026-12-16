@@ -101,6 +101,7 @@ export function NewSeasonPage() {
             label="Finish the game in progress first"
             detail="A new season cannot start while a game is live."
             to={`/games/${live.data.id}`}
+            state={{ from: '/settings/season', fromLabel: 'New season' }}
             chevron
           />
         </Group>

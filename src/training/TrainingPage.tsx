@@ -47,10 +47,12 @@ export function TrainingPage() {
   const asked = search.get('tab') as TrainingTab | null;
   const tab: TrainingTab = asked && tabs.includes(asked) ? asked : (tabs[0] ?? 'tests');
   const today = teamToday(team.timezone);
-  // practices and games of the last week that "We went" can still be marked for
-  const weekAgo = addDays(today, -6);
-  const recent = (practices.data ?? []).filter((p) => p.practice_date >= weekAgo && p.practice_date <= today);
-  const recentGames = (games.data ?? []).filter((g) => g.game_date >= weekAgo && g.game_date <= today);
+  // "We went" is asked from an event's start until the end of the day after it (the team's days)
+  const yesterday = addDays(today, -1);
+  const recent = (practices.data ?? []).filter(
+    (p) => p.practice_date >= yesterday && p.practice_date <= today,
+  );
+  const recentGames = (games.data ?? []).filter((g) => g.game_date >= yesterday && g.game_date <= today);
   const teamView = isStaff && (!mine || testsView === 'team');
 
   return (
@@ -92,7 +94,8 @@ export function TrainingPage() {
             today={today}
           />
           <WentSection
-            title="Team practice or game this week"
+            title="auto"
+            dismissable
             practices={recent}
             games={recentGames}
             kids={[mine]}

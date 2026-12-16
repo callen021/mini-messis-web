@@ -5,7 +5,7 @@ import { ToastProvider } from '@/components/Toast';
 import { type Practice } from '@/games/practices';
 import type * as Api from '../api';
 import { StreakCard } from '../StreakCard';
-import { EMPTY_STREAK, practiceStarted, type Streak, streakHint, teamNowStamp } from '../streak';
+import { EMPTY_STREAK, practiceStarted, type Streak, streakHint, teamNowStamp, wentHeading } from '../streak';
 import { WentSection } from '../WentSection';
 
 const api = vi.hoisted(() => ({
@@ -149,6 +149,48 @@ describe('WentSection', () => {
     expect(screen.getByText('Marked: we went')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(api.setGameWent).toHaveBeenCalledWith({ gameId: 'g-past', went: false }, expect.anything());
+  });
+
+  it('“Didn’t go” takes the row off the list on this device, marks nothing, and the heading says what is left', async () => {
+    localStorage.clear();
+    const game = { id: 'g1', game_date: '2000-01-01', start_time: '09:00:00', opponent: 'Rovers' };
+    const view = () =>
+      render(
+        <ToastProvider>
+          <WentSection
+            title="auto"
+            dismissable
+            practices={[past]}
+            games={[game]}
+            kids={[{ id: 'p1', first_name: 'Sam' }]}
+            timezone="America/Chicago"
+            today={TODAY}
+          />
+        </ToastProvider>,
+      );
+    const user = userEvent.setup();
+    const first = view();
+    expect(screen.getByText('Team practice and game')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Didn’t go' })).toHaveLength(2);
+    await user.click(screen.getAllByRole('button', { name: 'Didn’t go' })[0] as HTMLElement);
+    expect(screen.queryByText(/Sam · practice/)).toBeNull();
+    expect(screen.getByText('Team game')).toBeInTheDocument();
+    expect(api.setWent).not.toHaveBeenCalled();
+    expect(api.setGameWent).not.toHaveBeenCalled();
+    first.unmount();
+    // still gone when the page is opened again
+    const second = view();
+    expect(screen.queryByText(/Sam · practice/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Didn’t go' }));
+    expect(screen.queryByText(/Team/)).toBeNull();
+    second.unmount();
+    localStorage.clear();
+  });
+
+  it('names what it lists', () => {
+    expect(wentHeading(1, 0)).toBe('Team practice');
+    expect(wentHeading(0, 2)).toBe('Team games');
+    expect(wentHeading(2, 1)).toBe('Team practices and game');
   });
 
   it('offers nothing before the practice starts, or without a confirmed child', () => {

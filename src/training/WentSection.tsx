@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button } from '@/components/Button';
 import { Footer, Group, Row, Section } from '@/components/List';
 import { useToast } from '@/components/Toast';
@@ -8,7 +9,7 @@ import { type Practice } from '@/games/practices';
 import { errorMessage } from '@/lib/supabase';
 import { useCheckins, useGameCheckins, useSetGameWent, useSetWent } from './api';
 import { teamToday } from './rotation';
-import { eventStarted, practiceStarted, teamNowStamp } from './streak';
+import { eventStarted, practiceStarted, teamNowStamp, wentHeading } from './streak';
 
 export interface WentChild {
   id: string;
@@ -16,6 +17,31 @@ export interface WentChild {
 }
 
 type WentGame = Pick<Game, 'id' | 'game_date' | 'start_time' | 'opponent'>;
+
+/** Rows a parent answered "Didn’t go" to, kept on the device: `p:<practice>:<child>` or `g:<game>:<child>`. */
+const DISMISSED_KEY = 'mm.went.dismissed';
+function readDismissed(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function useDismissed() {
+  const [list, setList] = useState(readDismissed);
+  const dismiss = (key: string) => {
+    // the list only ever shows two days of events, so the last fifty answers are plenty
+    const next = [...readDismissed().filter((k) => k !== key), key].slice(-50);
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
+    } catch {
+      // private mode: it stays hidden until the page is left
+    }
+    setList(next);
+  };
+  return { has: (key: string) => list.includes(key), dismiss };
+}
 
 /**
  * "We went" (D130, D138): a parent marks that their child was at a practice or a game, which
@@ -29,6 +55,7 @@ export function WentSection({
   timezone,
   today,
   title = 'Were you there?',
+  dismissable = false,
 }: {
   /** The practices to offer, already narrowed by the caller. */
   practices?: readonly Practice[];
@@ -39,28 +66,60 @@ export function WentSection({
   timezone: string | null;
   /** Today where the team plays. */
   today: string;
+  /** The heading; `'auto'` names what is listed ("Team practice and game"). */
   title?: string;
+  /** Offer "Didn’t go", which takes the row off the list on this device and counts for nothing. */
+  dismissable?: boolean;
 }) {
   const now = teamNowStamp(timezone);
+  const dismissed = useDismissed();
   const startedPractices = practices.filter((p) => practiceStarted(p, now));
   const startedGames = games.filter((g) => eventStarted(g.game_date, g.start_time, now));
-  if ((!startedPractices.length && !startedGames.length) || !kids.length) return null;
+  const practiceRows = startedPractices.flatMap((p) =>
+    kids.map((c) => ({ key: `p:${p.id}:${c.id}`, practice: p, child: c })),
+  );
+  const gameRows = startedGames.flatMap((g) =>
+    kids.map((c) => ({ key: `g:${g.id}:${c.id}`, game: g, child: c })),
+  );
+  const shownPractices = dismissable ? practiceRows.filter((r) => !dismissed.has(r.key)) : practiceRows;
+  const shownGames = dismissable ? gameRows.filter((r) => !dismissed.has(r.key)) : gameRows;
+  if (!shownPractices.length && !shownGames.length) return null;
+  const heading =
+    title === 'auto'
+      ? wentHeading(
+          new Set(shownPractices.map((r) => r.practice.id)).size,
+          new Set(shownGames.map((r) => r.game.id)).size,
+        )
+      : title;
   return (
     <>
-      <Section>{title}</Section>
+      <Section>{heading}</Section>
       <Group>
-        {startedPractices.flatMap((p) =>
-          kids.map((c) => (
-            <PracticeRow key={`p:${p.id}:${c.id}`} practice={p} child={c} today={today} timezone={timezone} />
-          )),
-        )}
-        {startedGames.flatMap((g) =>
-          kids.map((c) => (
-            <GameRow key={`g:${g.id}:${c.id}`} game={g} child={c} today={today} timezone={timezone} />
-          )),
-        )}
+        {shownPractices.map((r) => (
+          <PracticeRow
+            key={r.key}
+            practice={r.practice}
+            child={r.child}
+            today={today}
+            timezone={timezone}
+            onDismiss={dismissable ? () => dismissed.dismiss(r.key) : undefined}
+          />
+        ))}
+        {shownGames.map((r) => (
+          <GameRow
+            key={r.key}
+            game={r.game}
+            child={r.child}
+            today={today}
+            timezone={timezone}
+            onDismiss={dismissable ? () => dismissed.dismiss(r.key) : undefined}
+          />
+        ))}
       </Group>
-      <Footer>“We went” counts that day toward the streak. You can take it back the same day.</Footer>
+      <Footer>
+        “We went” counts that day toward the streak. You can take it back the same day.
+        {dismissable ? ' “Didn’t go” takes it off this list and counts for nothing.' : ''}
+      </Footer>
     </>
   );
 }
@@ -70,11 +129,13 @@ function PracticeRow({
   child,
   today,
   timezone,
+  onDismiss,
 }: {
   practice: Practice;
   child: WentChild;
   today: string;
   timezone: string | null;
+  onDismiss?: () => void;
 }) {
   const checkins = useCheckins(child.id);
   const setWent = useSetWent(child.id);
@@ -88,6 +149,7 @@ function PracticeRow({
       today={today}
       timezone={timezone}
       busy={setWent.isPending || checkins.isPending}
+      onDismiss={onDismiss}
       onSet={(value) =>
         setWent.mutate(
           { practiceId: p.id, went: value },
@@ -106,11 +168,13 @@ function GameRow({
   child,
   today,
   timezone,
+  onDismiss,
 }: {
   game: WentGame;
   child: WentChild;
   today: string;
   timezone: string | null;
+  onDismiss?: () => void;
 }) {
   const checkins = useGameCheckins(child.id);
   const setWent = useSetGameWent(child.id);
@@ -124,6 +188,7 @@ function GameRow({
       today={today}
       timezone={timezone}
       busy={setWent.isPending || checkins.isPending}
+      onDismiss={onDismiss}
       onSet={(value) =>
         setWent.mutate(
           { gameId: g.id, went: value },
@@ -145,6 +210,7 @@ function WentRow({
   timezone,
   busy,
   onSet,
+  onDismiss,
 }: {
   label: string;
   time: string | null;
@@ -154,6 +220,8 @@ function WentRow({
   timezone: string | null;
   busy: boolean;
   onSet: (went: boolean) => void;
+  /** "Didn’t go": offered beside "We went" until one of them is chosen. */
+  onDismiss?: () => void;
 }) {
   const { user } = useAuth();
   const went = mark !== null;
@@ -173,9 +241,16 @@ function WentRow({
           </span>
         )
       ) : (
-        <Button size="sm" disabled={busy} onClick={() => onSet(true)}>
-          We went
-        </Button>
+        <span className="wentbtns">
+          {onDismiss && (
+            <Button size="sm" variant="gray" disabled={busy} onClick={onDismiss}>
+              Didn’t go
+            </Button>
+          )}
+          <Button size="sm" disabled={busy} onClick={() => onSet(true)}>
+            We went
+          </Button>
+        </span>
       )}
     </Row>
   );

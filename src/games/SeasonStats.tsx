@@ -16,6 +16,8 @@ export const RECENT_RESULTS = 3;
 
 /** Back target for pages opened from here. */
 const FROM = { to: '/team?view=season', label: 'Season' } as const;
+/** A game opened from here goes back here, with the Team tab still lit (D145). */
+const FROM_SEASON = { from: FROM.to, fromLabel: FROM.label } as const;
 
 /**
  * Team → Season (D135; it was Stats → Season): the team record, results and the per-player
@@ -61,6 +63,7 @@ export function SeasonStats() {
         <Group>
           <Row
             to={`/games/${last.id}`}
+            state={FROM_SEASON}
             label={<b>Last game</b>}
             detail={`vs ${last.opponent} · ${fmtDate(last.game_date)} · score, stats and lineup`}
             chevron
@@ -102,6 +105,7 @@ export function SeasonStats() {
           <Row
             key={g.id}
             to={`/games/${g.id}`}
+            state={FROM_SEASON}
             label={`vs ${g.opponent}`}
             detail={fmtDate(g.game_date)}
             chevron
