@@ -21,6 +21,28 @@ async function openCategory(page: Page, name: string) {
   await expect(head).toHaveAttribute('aria-expanded', 'true');
 }
 
+/**
+ * The 20:00 game clock, running, with at least a few seconds gone. Any later time counts: a slow
+ * machine (CI, or a retry with tracing on) reaches this line well after 19:50.
+ */
+const RUN_A_WHILE = /(19:[0-4]\d|19:5[0-6]|1[0-8]:\d\d) left, running/;
+
+/**
+ * Resolves once the page's Realtime channel is listening for database changes. A change made while
+ * the channel is still joining is never delivered, so a test that waits for a live update waits
+ * for this first. Call it before the navigation that opens the socket.
+ */
+function realtimeReady(page: Page): Promise<void> {
+  return new Promise((resolve) => {
+    page.on('websocket', (ws) => {
+      ws.on('framereceived', (frame) => {
+        if (typeof frame.payload === 'string' && frame.payload.includes('Subscribed to PostgreSQL'))
+          resolve();
+      });
+    });
+  });
+}
+
 /** The demo coach from supabase/seed.sql, a platform admin (team creation is admin-only, D48). */
 const ADMIN_COACH = { email: 'coach@example.com', password: 'password123' };
 /** Team-setup controls save a moment after the tap (D88); wait for the request before reloading. */
@@ -39,6 +61,8 @@ test.describe('coach and parent flows', () => {
   let parent: Page;
   /** A parent who joins with approval off (D91). */
   let danaPage: Page;
+  /** Dana's page is listening for live changes (D92). */
+  let danaLive: Promise<void> = Promise.resolve();
   const run = Date.now().toString(36);
   const parentEmail = `parent-${run}@example.com`;
   const teamName = `Strikers ${run}`;
@@ -482,6 +506,7 @@ test.describe('coach and parent flows', () => {
     // the link is the staff's business now: opening the invite again changes nothing
     await dana.goto(`/join/${joinCode}`);
     await expect(dana.getByText('You’re already on this team')).toBeVisible();
+    danaLive = realtimeReady(dana);
     await dana.goto('/home');
   });
 
@@ -500,6 +525,8 @@ test.describe('coach and parent flows', () => {
     await expect(coach.locator('.newmember').filter({ hasText: 'Parent Pat' })).toContainText(
       'Ava · confirmed',
     );
+    // the parent's page must be listening before the link changes, or it never hears of it
+    await Promise.race([danaLive, new Promise((r) => setTimeout(r, 30_000))]);
     await dana.getByRole('button', { name: 'Confirm Ben' }).click();
     await expect(coach.getByRole('status').filter({ hasText: 'Link to Ben confirmed' })).toBeVisible();
     await expect(dana).toContainText('Ben · confirmed');
@@ -1629,7 +1656,7 @@ test.describe('coach and parent flows', () => {
 
   test('an early start: Reset clock while paused in the first period puts the clock and the minutes back to 0:00 (D109)', async () => {
     // a few seconds on the clock first: at 0:00 there is nothing to reset
-    await expect(coach.getByLabel(/19:5[0-7] left, running/)).toBeVisible({ timeout: 20_000 });
+    await expect(coach.getByLabel(RUN_A_WHILE)).toBeVisible({ timeout: 20_000 });
     await coach.getByRole('button', { name: 'Pause' }).click();
     await expect(coach.getByLabel(/left, paused/)).toBeVisible();
     await coach.getByRole('button', { name: 'Reset clock' }).click();
@@ -1756,7 +1783,7 @@ test.describe('coach and parent flows', () => {
   });
 
   test('a formation change while the clock is paused keeps the same players, the keeper in goal and the minutes (D108)', async () => {
-    await expect(coach.getByLabel(/19:[45]\d left, running/)).toBeVisible({ timeout: 20_000 });
+    await expect(coach.getByLabel(RUN_A_WHILE)).toBeVisible({ timeout: 20_000 });
     await coach.getByRole('button', { name: 'Pause' }).click();
     await expect(coach.getByLabel(/left, paused/)).toBeVisible();
     const select = coach.getByRole('combobox', { name: 'Formation' });
@@ -1797,7 +1824,7 @@ test.describe('coach and parent flows', () => {
 
   test('pause, end the half: the second half starts at zero with the same players', async () => {
     // let the clock run a few seconds so the first half has a length to correct against later
-    await expect(coach.getByLabel(/19:5[0-6] left, running/)).toBeVisible({ timeout: 20_000 });
+    await expect(coach.getByLabel(RUN_A_WHILE)).toBeVisible({ timeout: 20_000 });
     await coach.getByRole('button', { name: 'Pause' }).click();
     await expect(coach.getByLabel(/left, paused/)).toBeVisible();
     await coach.getByRole('button', { name: 'End H1' }).click();

@@ -295,16 +295,16 @@ insert into public.player_guardians (player_id, user_id, status) values ('e60000
 select pg_temp.login('d6000000-0000-0000-0000-000000000001');
 select lives_ok($$insert into public.skill_results (player_id, skill_test_id, value) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 12)$$, 'the coach records a result as before');
 select is((select source::text from public.skill_results where player_id = 'e6000000-0000-0000-0000-00000000000a'), 'coach', 'and it is a Coach result');
-select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 99, 'home')$$, '42501', null, 'a coach cannot record a Home result');
+select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source, tested_on) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 99, 'home', public.team_today((select v from ctx where k = 'team')))$$, '42501', null, 'a coach cannot record a Home result');
 select pg_temp.logout();
 
 select pg_temp.login('d6000000-0000-0000-0000-000000000003');
 select lives_ok($$insert into public.skill_results (player_id, skill_test_id, value, source, conditions, tested_on) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 30, 'home', '  backyard, size 3 ball ', public.team_today((select v from ctx where k = 'team')) - 1)$$, 'a parent records a Home result for their child');
 select is((select source::text || '/' || conditions || '/' || (recorded_by = 'd6000000-0000-0000-0000-000000000003')::text from public.skill_results where player_id = 'e6000000-0000-0000-0000-00000000000a' and value = 30), 'home/backyard, size 3 ball/true', 'stored as Home, with its conditions and who recorded it');
 select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 31)$$, '42501', null, 'a parent cannot record a Coach result');
-select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source) values ('e6000000-0000-0000-0000-00000000000b', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 31, 'home')$$, '42501', null, 'nor a result for another child');
-select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'other') and key = 'juggling'), 31, 'home')$$, '23514', null, 'nor on another team''s test');
-select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'sprint'), 31, 'home')$$, '23514', null, 'nor on a test the coach has hidden');
+select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source, tested_on) values ('e6000000-0000-0000-0000-00000000000b', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 31, 'home', public.team_today((select v from ctx where k = 'team')))$$, '42501', null, 'nor a result for another child');
+select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source, tested_on) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'other') and key = 'juggling'), 31, 'home', public.team_today((select v from ctx where k = 'team')))$$, '23514', null, 'nor on another team''s test');
+select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source, tested_on) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'sprint'), 31, 'home', public.team_today((select v from ctx where k = 'team')))$$, '23514', null, 'nor on a test the coach has hidden');
 select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source, tested_on) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 31, 'home', public.team_today((select v from ctx where k = 'team')) + 1)$$, '23514', null, 'nor dated in the future');
 select is((select count(*)::int from public.skill_results where player_id = 'e6000000-0000-0000-0000-00000000000a'), 2, 'the parent sees Home and Coach results together');
 select lives_ok($$update public.skill_results set value = 33, conditions = 'driveway' where player_id = 'e6000000-0000-0000-0000-00000000000a' and source = 'home'$$, 'a parent edits their own Home result');
@@ -338,7 +338,7 @@ select pg_temp.login('d6000000-0000-0000-0000-000000000004');
 select is((select count(*)::int from public.skill_results where player_id = 'e6000000-0000-0000-0000-00000000000a'), 0, 'a parent of another child sees none of them');
 select pg_temp.logout();
 select pg_temp.login('d6000000-0000-0000-0000-000000000005');
-select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 5, 'home')$$, '42501', null, 'an unconfirmed parent cannot record a Home result');
+select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source, tested_on) values ('e6000000-0000-0000-0000-00000000000a', (select id from public.skill_tests where team_id = (select v from ctx where k = 'team') and key = 'juggling'), 5, 'home', public.team_today((select v from ctx where k = 'team')))$$, '42501', null, 'an unconfirmed parent cannot record a Home result');
 select pg_temp.logout();
 
 select pg_temp.login('d6000000-0000-0000-0000-000000000003');
@@ -363,7 +363,7 @@ select pg_temp.login('d6000000-0000-0000-0000-000000000004');
 select is((select count(*)::int from public.home_drill_completions), 0, 'removed from the team, the parent reads no completions');
 select throws_ok($$insert into public.home_drill_completions (player_id, item_id, level, mode) values ('e6000000-0000-0000-0000-00000000000b', (select v from ctx where k = 'rolls'), 1, 'parent')$$, '42501', null, 'records none');
 select throws_ok($$select * from public.training_streak('e6000000-0000-0000-0000-00000000000b')$$, '42501', null, 'sees no streak');
-select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source) values ('e6000000-0000-0000-0000-00000000000b', (select v from ctx where k = 'jug'), 5, 'home')$$, '42501', null, 'and records no Home result');
+select throws_ok($$insert into public.skill_results (player_id, skill_test_id, value, source, tested_on) values ('e6000000-0000-0000-0000-00000000000b', (select v from ctx where k = 'jug'), 5, 'home', public.team_today((select v from ctx where k = 'team')))$$, '42501', null, 'and records no Home result');
 select pg_temp.logout();
 
 -- ---------- nobody signed out gets anything ----------

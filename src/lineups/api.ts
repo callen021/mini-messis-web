@@ -150,18 +150,32 @@ const toStatusMap = (rows: LinkRow[]) => new Map(rows.map((r) => [r.player_id, r
 
 function useMyLinkRows<T>(select: (rows: LinkRow[]) => T) {
   const { user } = useAuth();
+  const qc = useQueryClient();
+  const key = qk.guardians(user?.id ?? '');
   return useQuery({
-    queryKey: qk.guardians(user?.id ?? ''),
-    queryFn: async () =>
-      unwrap(
+    queryKey: key,
+    queryFn: async () => {
+      const rows = unwrap(
         await supabase
           .from('player_guardians')
           .select('player_id, status')
           .eq('user_id', user?.id ?? ''),
-      ) as LinkRow[],
+      ) as LinkRow[];
+      // a link confirmed since the last look: the child's details are readable now
+      const before = qc.getQueryData<LinkRow[]>(key);
+      const waiting = new Set(before?.filter((r) => r.status === 'pending').map((r) => r.player_id));
+      if (rows.some((r) => r.status === 'approved' && waiting.has(r.player_id))) {
+        void qc.invalidateQueries({ queryKey: ['player'] });
+      }
+      return rows;
+    },
     select,
     enabled: !!user,
     staleTime: 5 * 60_000,
+    // While a link waits for a coach, look again every ten seconds. Realtime usually says so at
+    // once, but it drops messages when the database is busy, and a parent should not have to
+    // reload to see their child confirmed.
+    refetchInterval: (query) => (query.state.data?.some((r) => r.status === 'pending') ? 10_000 : false),
   });
 }
 

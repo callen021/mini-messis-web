@@ -31,6 +31,9 @@ export function useFocusTrap(
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const raf = requestAnimationFrame(() => {
+      // someone already tapped a field in here before the frame came round: leave them where they
+      // are, or what they type next lands in the first field instead
+      if (el.contains(document.activeElement) && document.activeElement !== el) return;
       const preferred = el.querySelector<HTMLElement>('[data-autofocus]');
       (preferred ?? focusables(el)[0] ?? el).focus({ preventScroll: true });
     });

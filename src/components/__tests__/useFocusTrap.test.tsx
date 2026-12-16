@@ -28,4 +28,13 @@ describe('useFocusTrap (D95)', () => {
     await new Promise((r) => setTimeout(r, 50)); // past any animation frame the trap might schedule
     expect(assist).toHaveFocus();
   });
+
+  it('leaves focus alone when a field inside was focused before the first frame', async () => {
+    render(<Trap tick={0} onEscape={() => undefined} />);
+    // quicker than the frame the trap waits for: typing must stay in this field
+    const assist = screen.getByRole('combobox', { name: 'Assist' });
+    assist.focus();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(assist).toHaveFocus();
+  });
 });
