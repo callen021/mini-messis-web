@@ -4,7 +4,8 @@ import { BoardButton } from '@/board/BoardButton';
 import { SyncBanner } from '@/components/SyncBanner';
 import { Tabbar } from '@/components/Tabbar';
 import { useMyKids } from '@/home/useMyKids';
-import { useTeamRealtime } from '@/lineups/api';
+import { useLiveGame, useTeamRealtime } from '@/lineups/api';
+import { useLiveRecheck } from '@/lineups/liveRefresh';
 import { ProfileSync } from '@/settings/ProfileSync';
 import { SPORTS } from '@/sports/definitions';
 import { preloadFieldImage } from '@/sports/field';
@@ -19,6 +20,7 @@ export function TabLayout() {
   const { teamId, sport, role } = useCurrentTeam();
   const S = SPORTS[sport];
   useTeamRealtime(teamId);
+  useLiveRecheck(teamId, useLiveGame(teamId).data?.id);
   const view = useUIStore((s) => s.fieldView);
   useEffect(() => preloadFieldImage(sport, view), [sport, view]);
   // the first tab is the selected child's, for a parent and for a coach with a linked child (D135)

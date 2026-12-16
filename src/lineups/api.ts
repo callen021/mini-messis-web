@@ -8,6 +8,7 @@ import { SPORTS, formationByName } from '@/sports/definitions';
 import { type EnginePlayer, type Formation, type Period } from '@/sports/types';
 import { type Player } from '@/teams/api';
 import { useCurrentTeam } from '@/teams/TeamContext';
+import { refreshAfterRejoin, rejoinWatcher } from './liveRefresh';
 import { periodsToPayload, rowsToPeriods, type StoredPeriod } from './convert';
 import { type DbErrorLike, dbError } from '@/lib/errors';
 
@@ -307,7 +308,8 @@ export function useTeamRealtime(teamId: string) {
         { event: '*', schema: 'public', table: 'board_comments' },
         invalidate([['team', teamId, 'board']]),
       )
-      .subscribe();
+      // changes made while the connection was down are never replayed: refresh on every rejoin (D146)
+      .subscribe(rejoinWatcher(() => refreshAfterRejoin(qc, teamId, userId)));
     return () => {
       void supabase.removeChannel(channel);
     };

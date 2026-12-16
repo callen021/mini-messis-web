@@ -2272,3 +2272,27 @@ No new features and no database change.
 the Field) by going back in history, so that page keeps its place; opened directly, Back is the
 Schedule. The tab bar lights the tab the game was opened from. The opener says so in the link's
 router state (`from`, `fromLabel`), the pattern player pages already use (D57, D61).
+
+## 2026-12-15 — Live updates that never arrive
+
+### D146. A dropped live update corrects itself
+
+Measured on the local stack: the realtime service can lose changes without telling anyone. One
+transaction of 600 or 2,000 row changes arrived in full; one of 4,000 to 8,000 was lost together
+with the next twelve seconds of changes, and the client saw no error and no reconnect. A dropped
+connection loses whatever changed while it was down in the same way: nothing is replayed. Until
+now only the live clock, the stints (D108) and an unconfirmed child link re-checked the server.
+
+- **Refresh on rejoin.** Every time the team's live channel is joined again after the first time,
+  everything a live update could have changed is refreshed: the team's lists (lineups, games,
+  attendance, stats, the board), any open game, practice or player, memberships and child links.
+  What is on screen refetches at once; the rest is marked stale and refetches when next shown.
+- **Re-check while a game is live.** While the team has a live game and the app is on screen, the
+  game's score, lineup, attendance, snacks and stats are re-checked every 15 seconds, whatever
+  page is open. It stops when the phone is locked or the app is in the background, checks once
+  straight away on coming back, and stops for good when the game is no longer live. The clock and
+  the stints keep their own 10-second poll and are left out of this one.
+- No re-check runs when no game is live: a missed update then waits for the rejoin refresh, the
+  30-second stale time on the next visit to the screen, or the app being reopened.
+- No database change. The cost is a handful of small reads every 15 seconds per phone that has
+  the app open during a live game.
