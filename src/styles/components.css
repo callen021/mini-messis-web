@@ -3082,8 +3082,13 @@ a.prow.dir .pname {
   justify-content: space-between;
   gap: 12px;
 }
+/* one line, cut short when it will not fit: a second line would push the live court off the
+   bottom of a phone screen in a wider font (D108) */
 .sub.withlink > span {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* a 20px icon with a 44px tap area that takes no extra room */
 .sub.withlink .statsbtn {
