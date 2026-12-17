@@ -2432,3 +2432,23 @@ giving the installed app a window shorter than the screen.
 inside its square with 2 to 8px of clear space, so the artwork began about 7px in from the card's
 text. The padding is 16px and the badges are pulled back 5px: the artwork starts on the text's
 line. View All stays on the right.
+
+### D151. The installed iPhone app's window was short by the status bar: the document is made taller
+
+Settings → Screen check (D150) on the phone that showed the band read
+`window 894 · screen 956 · visible 894 · shift 0 · bar 894 · inset 34`: the page was not shifted
+and the bar was at the bottom of the window, but the window itself was 62 points shorter than the
+screen, exactly the top safe area. This is iOS's own behaviour for a home-screen app with the
+`black-translucent` status bar: the page is drawn from the very top of the screen but laid out in
+a window that still leaves the status bar's height out, so the missing strip appears at the
+bottom. `viewport-fit=cover` and the status-bar tag were present and correct; no app change caused
+it, which is why D150 found none.
+
+- `html { min-height: calc(100% + env(safe-area-inset-top)); }`: a document taller by that amount
+  is the reported remedy, after which iOS uses the whole screen. The inset is 0 in a browser and
+  on Android, so nothing changes there; the body stays `overflow: hidden`, so the document still
+  does not scroll, and D150's reset puts it back if anything moves it.
+- It cannot be tried on a computer. Screen check now measures against the screen, not the window,
+  in the installed app, and also reports the bottom of the scrolling page and the top inset, so
+  one reading says whether the bar reached the edge and whether the page behind it followed.
+- The shell guard test pins the new line with the rest.

@@ -34,6 +34,8 @@ describe('the app shell keeps the tab bar on the bottom edge of an iPhone', () =
   it('the document never scrolls: main is the scroller, exactly one viewport tall', () => {
     expect(decl(rule(base, 'body'), 'overflow')).toEqual(['hidden']);
     expect(base).toMatch(/html,\s*body,\s*#root\s*\{\s*height:\s*100%;\s*\}/);
+    // D151: the document is taller by the status bar so the installed iPhone app gets the whole screen
+    expect(decl(rule(base, 'html'), 'min-height')).toEqual(['calc(100% + env(safe-area-inset-top))']);
     const main = rule(base, '.app-main');
     // 100vh first as the fallback, then the dynamic unit
     expect(decl(main, 'height')).toEqual(['100vh', '100dvh']);

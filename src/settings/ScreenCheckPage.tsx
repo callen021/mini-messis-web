@@ -6,9 +6,12 @@ import { screenProblem, type ScreenReading } from './screenCheck';
 function read(): ScreenReading {
   const nav = navigator as Navigator & { standalone?: boolean };
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)';
+  probe.style.cssText =
+    'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
   document.body.appendChild(probe);
   const insetBottom = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+  const insetTop = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+  const page = document.querySelector('.app-main');
   probe.remove();
   const bar = document.querySelector('.tabbar:not(.top)');
   return {
@@ -18,7 +21,9 @@ function read(): ScreenReading {
     visual: Math.round(window.visualViewport?.height ?? window.innerHeight),
     offsetTop: Math.round(window.visualViewport?.offsetTop ?? 0),
     scrollY: Math.round(window.scrollY),
+    insetTop,
     insetBottom,
+    pageBottom: page ? Math.round(page.getBoundingClientRect().bottom) : null,
     barBottom: bar ? Math.round(bar.getBoundingClientRect().bottom) : null,
     portrait: window.innerHeight >= window.innerWidth,
   };
@@ -43,14 +48,16 @@ export function ScreenCheckPage() {
     `visible ${r.visual}`,
     `shift ${Math.max(r.scrollY, r.offsetTop)}`,
     `bar ${r.barBottom ?? 'none'}`,
+    `page ${r.pageBottom ?? 'none'}`,
     `inset ${r.insetBottom}`,
+    `top ${r.insetTop}`,
   ].join(' · ');
   return (
     <Page title="Screen check" back={{ to: '/settings', label: 'Settings' }}>
       <Section>Bottom bar</Section>
       <Group>
         <Row
-          label={problem ? 'The bar is not on the bottom edge' : 'The bar is on the bottom edge'}
+          label={problem ? 'Not right yet' : 'The bar is on the bottom edge'}
           detail={
             problem ??
             'Its background runs to the bottom of the screen, with the icons above the home indicator.'

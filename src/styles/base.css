@@ -45,6 +45,11 @@ body,
 html {
   background: var(--bg);
   overscroll-behavior: none;
+  /* The installed iPhone app (D151): under the translucent status bar iOS lays the page out in a
+     window shorter than the screen by the status bar's height, so everything pinned to the bottom
+     sits that far up. A document taller by that amount makes iOS use the whole screen. The inset
+     is 0 everywhere else, and the body's overflow: hidden keeps the document from scrolling. */
+  min-height: calc(100% + env(safe-area-inset-top));
 }
 body {
   margin: 0;
