@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActionSheetProvider } from '@/components/Sheet';
 import { ToastProvider } from '@/components/Toast';
@@ -14,6 +15,10 @@ import { RotationView } from '../RotationView';
 const saveMutate = vi.fn();
 const setAvailableMutate = vi.fn();
 let periods: StoredPeriod[] = [];
+let liveGame: { id: string; opponent: string } | null = null;
+let doneGames: { id: string; opponent: string; status: string; game_date: string; created_at: string }[] = [];
+
+vi.mock('@/games/api', () => ({ useGames: () => ({ data: doneGames, isPending: false }) }));
 
 vi.mock('@/lineups/api', async () => {
   const actual = await vi.importActual<typeof LineupsApi>('@/lineups/api');
@@ -21,7 +26,13 @@ vi.mock('@/lineups/api', async () => {
   const forms = S.formations({ size: 7, gk: true });
   return {
     ...actual,
-    useCurrentPlan: () => ({ gameId: null, liveGame: null, periods, isPending: false, error: null }),
+    useCurrentPlan: () => ({
+      gameId: liveGame?.id ?? null,
+      liveGame,
+      periods,
+      isPending: false,
+      error: null,
+    }),
     useSavePlan: () => ({ mutate: saveMutate, isPending: false }),
     useFormations: () => ({ forms, formationFor: (n: string) => formationByName(forms, n) }),
   };
@@ -120,19 +131,23 @@ const stored = (q: Period, i: number): StoredPeriod => {
 
 function renderView(canEdit = true, highlight = new Set<string>(), ownOnly = false) {
   return render(
-    <ToastProvider>
-      <ActionSheetProvider>
-        <TeamProviderForTests value={ctx}>
-          <RotationView players={players} canEdit={canEdit} highlight={highlight} ownOnly={ownOnly} />
-        </TeamProviderForTests>
-      </ActionSheetProvider>
-    </ToastProvider>,
+    <MemoryRouter>
+      <ToastProvider>
+        <ActionSheetProvider>
+          <TeamProviderForTests value={ctx}>
+            <RotationView players={players} canEdit={canEdit} highlight={highlight} ownOnly={ownOnly} />
+          </TeamProviderForTests>
+        </ActionSheetProvider>
+      </ToastProvider>
+    </MemoryRouter>,
   );
 }
 
 describe('RotationView', () => {
   beforeEach(() => {
     saveMutate.mockReset();
+    liveGame = null;
+    doneGames = [];
     setAvailableMutate.mockReset();
     periods = [
       stored({ formation: '3-3', slots: ['p1', 'p2', '', '', '', '', 'p3'], auto: [1] }, 0),
@@ -156,6 +171,32 @@ describe('RotationView', () => {
     expect(screen.getByText('Playing time is reasonably balanced.')).toBeInTheDocument();
     expect(screen.getByText('Out this game')).toBeInTheDocument();
     expect(screen.getByText('Hal')).toBeInTheDocument();
+  });
+
+  it('between games: the plan for the next game, still editable, with a link to the last game (D147)', () => {
+    doneGames = [
+      { id: 'g0', opponent: 'Bears', status: 'done', game_date: '2026-11-01', created_at: '' },
+      { id: 'g9', opponent: 'Owls', status: 'upcoming', game_date: '2026-11-20', created_at: '' },
+    ];
+    renderView();
+    expect(screen.getByText('Plan for the next game')).toBeInTheDocument();
+    expect(screen.queryByText('Playing time')).not.toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /No game in progress/ });
+    expect(link).toHaveAttribute('href', '/games/g0');
+    expect(link).toHaveTextContent('Last game: vs Bears');
+    expect(screen.getByRole('button', { name: 'Nolan, Quarter 1: Left wing' })).toHaveClass('on');
+    expect(screen.getByRole('button', { name: 'Auto-fill open spots' })).toBeInTheDocument();
+  });
+
+  it('before the first game the line has nothing to link to; during a game it is gone', () => {
+    const first = renderView();
+    expect(screen.getByText('No game in progress')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    first.unmount();
+    liveGame = { id: 'g1', opponent: 'Tigers' };
+    renderView();
+    expect(screen.queryByText('No game in progress')).not.toBeInTheDocument();
+    expect(screen.getByText('Playing time')).toBeInTheDocument();
   });
 
   it('one period: the column is headed Game, totals read Played, no "1 quarter" (D97)', () => {
@@ -238,7 +279,7 @@ describe('RotationView', () => {
     renderView(false, new Set(['p4']), true);
     expect(rowNames()).toEqual(['Hal#4']);
     expect(screen.getByText('Out this game')).toBeInTheDocument();
-    expect(screen.queryByText('Playing time')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plan for the next game')).not.toBeInTheDocument();
   });
 
   it('own-only: a parent with no linked child sees one line, no players (D134)', () => {

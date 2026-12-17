@@ -195,7 +195,7 @@ describe('ClockRotationView (D72)', () => {
     expect(screen.queryByText(/Range/)).not.toBeInTheDocument();
   });
 
-  it('with no live game it shows the last completed game, and nothing before the first', () => {
+  it('between games it resets: 0 min for everyone, no last-game heading, a link to the last game (D147)', () => {
     liveGame = null;
     doneGames = [
       {
@@ -208,11 +208,31 @@ describe('ClockRotationView (D72)', () => {
         them: 0,
       },
     ];
+    // whatever the finished game left behind is not shown
     clock = { periodIndex: 2, clockSeconds: 0, runningSince: null, periodLengths: [1500, 1500] };
     renderView();
-    expect(screen.getByText('Playing time · last game vs Bears')).toBeInTheDocument();
+    expect(screen.getByText('Playing time')).toBeInTheDocument();
+    expect(screen.queryByText(/last game vs/)).not.toBeInTheDocument();
+    for (const name of ['Nolan', 'Teddy', 'Jack'])
+      expect(screen.getByRole('img', { name: `${name}: 0 min, 0 shifts` })).toBeInTheDocument();
+    expect(document.querySelectorAll('.minrow.onfield')).toHaveLength(0);
+    const bars = Array.from(document.querySelectorAll<HTMLElement>('.minbar i')).map((i) => i.style.width);
+    expect(bars).toEqual(['0%', '0%', '0%']);
+    const link = screen.getByRole('link', { name: /No game in progress/ });
+    expect(link).toHaveAttribute('href', '/games/g0');
+    expect(link).toHaveTextContent('Last game: vs Bears');
+    expect(screen.queryByText('Balance')).not.toBeInTheDocument();
+    // the players marked out are still listed, and staff can still switch them
+    expect(screen.getByText('Hal')).toBeInTheDocument();
+    expect(screen.getAllByRole('switch')).toHaveLength(4);
+  });
+
+  it('before the first game: the same line, with nothing to link to', () => {
+    liveGame = null;
     doneGames = [];
     renderView();
-    expect(screen.getByText('Minutes appear here once a game is on the clock.')).toBeInTheDocument();
+    expect(screen.getByText('No game in progress')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Jack: 0 min, 0 shifts' })).toBeInTheDocument();
   });
 });

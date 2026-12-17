@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Button, Toolbar } from '@/components/Button';
-import { Footer, Group, Section } from '@/components/List';
+import { Footer, Group, Row, Section } from '@/components/List';
 import { Switch } from '@/components/Switch';
 import { useToast } from '@/components/Toast';
 import { useGames } from '@/games/api';
@@ -30,8 +30,12 @@ import { useServerNow } from './useNow';
 /**
  * Team → Rotation for a clock-mode team (D72): one row per player with minutes this game as a
  * bar, the number of shifts and an on-field dot, updating live; a minutes balance summary,
- * informational only. Shows the live game, else the most recent completed one.
+ * informational only. Only a live game is shown (D147): between games every player reads 0 min and
+ * a line links to the last finished game, whose page keeps its playing time.
  */
+/** A game opened from here goes back here, with the Team tab still lit (D145). */
+const FROM_ROTATION = { from: '/team?view=rotation', fromLabel: 'Rotation' } as const;
+
 export function ClockRotationView({
   players,
   canEdit,
@@ -58,11 +62,14 @@ export function ClockRotationView({
   const planned = usePlannedGame(teamId);
   const setRsvp = useSetRsvp(teamId);
   const parentOut = planned.parentOut;
-  const game = live.data ?? completedGames(games.data ?? [])[0] ?? null;
-  const isLive = !!live.data;
-  const clockQ = useGameClock(game?.id, !!game, isLive);
-  const stintsQ = useStints(game?.id, !!game, isLive);
-  const clock = clockQ.data ?? PAUSED_CLOCK;
+  const game = live.data ?? null;
+  const isLive = !!game;
+  const lastGame = isLive ? null : (completedGames(games.data ?? [])[0] ?? null);
+  const clockQ = useGameClock(game?.id, isLive, isLive);
+  const stintsQ = useStints(game?.id, isLive, isLive);
+  // between games nothing is read, and nothing left in the cache is shown
+  const clock = (isLive ? clockQ.data : undefined) ?? PAUSED_CLOCK;
+  const stints = isLive ? stintsQ.data : undefined;
   const now = useServerNow(isLive && isRunning(clock));
 
   // a parent's "can't make it" for the planned game counts as out here too (D107)
@@ -72,12 +79,12 @@ export function ClockRotationView({
   const times = useMemo(
     () =>
       playerTimes(
-        stintsQ.data ?? [],
+        stints ?? [],
         clock,
         now,
         players.map((p) => p.id),
       ),
-    [stintsQ.data, clock, now, players],
+    [stints, clock, now, players],
   );
   const max = Math.max(1, ...active.map((p) => times.get(p.id)?.seconds ?? 0));
   const bal = minutesBalance(active.map((p) => times.get(p.id)?.seconds ?? 0));
@@ -157,9 +164,7 @@ export function ClockRotationView({
 
   const title = !game
     ? 'Playing time'
-    : isLive
-      ? `Playing time · vs ${game.opponent} · ${isFullTime(clock, N) ? 'full time' : `${shortPeriod(S, N, Math.min(clock.periodIndex, N - 1))} ${formatClock(clock.clockSeconds + (isRunning(clock) ? Math.max(0, Math.floor((now - Date.parse(clock.runningSince ?? '')) / 1000)) : 0))}`}`
-      : `Playing time · last game vs ${game.opponent}`;
+    : `Playing time · vs ${game.opponent} · ${isFullTime(clock, N) ? 'full time' : `${shortPeriod(S, N, Math.min(clock.periodIndex, N - 1))} ${formatClock(clock.clockSeconds + (isRunning(clock) ? Math.max(0, Math.floor((now - Date.parse(clock.runningSince ?? '')) / 1000)) : 0))}`}`;
 
   return (
     <>
@@ -178,23 +183,33 @@ export function ClockRotationView({
           </Button>
         </Toolbar>
       )}
-      {(!ownOnly || !game || ordered.length > 0 || !outs.length) && (
+      {!isLive && (
+        <Group>
+          {lastGame ? (
+            <Row
+              to={`/games/${lastGame.id}`}
+              state={FROM_ROTATION}
+              label="No game in progress"
+              detail={`Last game: vs ${lastGame.opponent} · see its playing time`}
+              chevron
+            />
+          ) : (
+            <Row label="No game in progress" />
+          )}
+        </Group>
+      )}
+      {(!ownOnly || ordered.length > 0 || !outs.length) && (
         <>
           <Section>{title}</Section>
           <Group>
-            {game ? (
-              ordered.map((p) => row(p, false))
-            ) : (
-              <div className="prow">Minutes appear here once a game is on the clock.</div>
-            )}
-            {game &&
-              (ownOnly
-                ? !ordered.length && (
-                    <div className="prow">
-                      Your child’s playing time appears here once you’re linked to a player.
-                    </div>
-                  )
-                : !active.length && <div className="prow">Add players on the Roster view.</div>)}
+            {ordered.map((p) => row(p, false))}
+            {ownOnly
+              ? !ordered.length && (
+                  <div className="prow">
+                    Your child’s playing time appears here once you’re linked to a player.
+                  </div>
+                )
+              : !active.length && <div className="prow">Add players on the Roster view.</div>}
           </Group>
         </>
       )}
@@ -241,8 +256,8 @@ export function ClockRotationView({
       <Footer>
         {isLive
           ? 'Minutes come from the game clock and update live. Substitutions are made on the Field tab.'
-          : game
-            ? 'Minutes from the most recent game. Staff can correct a player’s time on that game’s page.'
+          : lastGame
+            ? 'Minutes start again with the next game. The last game’s playing time is on its page, where staff can correct it.'
             : 'Start a game on the Field tab; the clock and substitutions there feed this view.'}
       </Footer>
     </>

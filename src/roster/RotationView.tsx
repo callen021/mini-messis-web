@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Button, Toolbar } from '@/components/Button';
-import { Footer, Group, Section } from '@/components/List';
+import { Footer, Group, Row, Section } from '@/components/List';
+import { useGames } from '@/games/api';
+import { completedGames } from '@/games/stats';
 import { Switch } from '@/components/Switch';
 import { useToast } from '@/components/Toast';
 import { errorMessage } from '@/lib/supabase';
@@ -28,6 +30,9 @@ import { useCurrentTeam } from '@/teams/TeamContext';
 import { useEveryoneBack, useSetAvailable } from './api';
 import { PositionPickerSheet } from './PositionPickerSheet';
 
+/** A game opened from here goes back here, with the Team tab still lit (D145). */
+const FROM_ROTATION = { from: '/team?view=rotation', fromLabel: 'Rotation' } as const;
+
 export function RotationView({
   players,
   canEdit,
@@ -45,6 +50,10 @@ export function RotationView({
   const toast = useToast();
   const { forms, formationFor } = useFormations();
   const plan = useCurrentPlan(teamId);
+  // between games this is the plan for the next one, and a line links to the last game (D147)
+  const games = useGames(teamId);
+  const isLive = !!plan.liveGame;
+  const lastGame = isLive ? null : (completedGames(games.data ?? [])[0] ?? null);
   const save = useSavePlan(teamId, plan.gameId);
   const setAvailable = useSetAvailable(teamId);
   const everyoneBack = useEveryoneBack(teamId);
@@ -220,9 +229,24 @@ export function RotationView({
           )}
         </Toolbar>
       )}
+      {!isLive && !plan.isPending && (
+        <Group>
+          {lastGame ? (
+            <Row
+              to={`/games/${lastGame.id}`}
+              state={FROM_ROTATION}
+              label="No game in progress"
+              detail={`Last game: vs ${lastGame.opponent} · see its playing time`}
+              chevron
+            />
+          ) : (
+            <Row label="No game in progress" />
+          )}
+        </Group>
+      )}
       {(!ownOnly || ordered.length > 0 || !outs.length) && (
         <>
-          <Section>Playing time</Section>
+          <Section>{isLive || plan.isPending ? 'Playing time' : 'Plan for the next game'}</Section>
           <Group>
             {(!ownOnly || ordered.length > 0) && (
               <div className="prow rothead" aria-hidden="true">
