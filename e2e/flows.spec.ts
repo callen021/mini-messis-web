@@ -1113,7 +1113,7 @@ test.describe('coach and parent flows', () => {
     await parent.getByRole('link', { name: 'View all of Ava\u2019s trophies' }).click();
     await expect(parent).toHaveURL(/\/players\/[0-9a-f-]{36}\/trophies$/);
     await expect(parent.getByRole('heading', { level: 1, name: 'Trophies' })).toBeVisible();
-    await expect(parent.locator('.collection .badgebtn')).toHaveCount(15);
+    await expect(parent.locator('.collection .badgebtn')).toHaveCount(16);
     await expect(parent.locator('.collection .badgebtn:not(.unearned)')).toHaveCount(1);
     await expect(parent.getByRole('button', { name: 'Century Club, not earned yet' })).toBeVisible();
     expect(
@@ -1614,6 +1614,132 @@ test.describe('coach and parent flows', () => {
     }
     await expect(coach.locator('.section', { hasText: /^Trophies · 5$/ })).toBeVisible();
     await expect(coach.locator('.cabinet').getByRole('button', { name: 'Golden Glove' })).toBeVisible();
+  });
+
+  test('Practice MVP and Schedule → Past: a practice from yesterday is under Past only, the coach gives Practice MVP there to two players and takes one back, the picker counts, the parent’s collection shows it; a finished game opens from Past and Back returns to Past (D149)', async () => {
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const addPractice = async (date: string) => {
+      await coach.goto('/games');
+      await coach.getByRole('button', { name: 'Add' }).click();
+      await coach
+        .getByRole('dialog', { name: 'Add to the schedule' })
+        .getByRole('button', { name: 'New practice' })
+        .click();
+      const form = coach.getByRole('dialog', { name: 'New practice' });
+      await form.getByLabel('Date', { exact: true }).fill(date);
+      await form.getByLabel('Start time').fill('17:00');
+      await form.getByRole('button', { name: 'Add practice' }).click();
+      await expect(form).toBeHidden();
+    };
+    await addPractice(day(-1));
+
+    // Upcoming is the default; yesterday's practice is not on it
+    const when = coach.getByRole('radiogroup', { name: 'Upcoming or past' });
+    await expect(when.getByRole('radio', { name: 'Upcoming' })).toBeChecked();
+    await expect(coach.getByRole('link', { name: /^Practice/ })).toHaveCount(0);
+
+    // Past: the finished game with its score and yesterday's practice, newest first
+    await when.getByRole('radio', { name: 'Past' }).click();
+    await expect(coach).toHaveURL(/\/games\?when=past$/);
+    await expect(coach.getByText('Past · this season')).toBeVisible();
+    const pastRows = coach
+      .locator('.section', { hasText: 'Past · this season' })
+      .locator('xpath=following-sibling::*[1]');
+    await expect(pastRows.getByRole('link')).toHaveCount(2);
+    await expect(pastRows.getByRole('link').first()).toContainText('vs Tigers');
+    await expect(pastRows.getByRole('link').last()).toContainText('Practice');
+    await coach
+      .getByRole('radiogroup', { name: 'Schedule view' })
+      .getByRole('radio', { name: 'Practices' })
+      .click();
+    await expect(pastRows.getByRole('link')).toHaveCount(1);
+    await coach
+      .getByRole('radiogroup', { name: 'Schedule view' })
+      .getByRole('radio', { name: 'All' })
+      .click();
+
+    // a finished game opens from Past; Back returns to Schedule with Past still chosen
+    await pastRows.getByRole('link', { name: /vs Tigers/ }).click();
+    await expect(coach).toHaveURL(/\/games\/[0-9a-f-]{36}$/);
+    await expect(coach.locator('.backrow')).toContainText('Schedule');
+    await expect(coach.getByRole('navigation', { name: 'Main' }).locator('.tab.active')).toHaveText(
+      'Schedule',
+    );
+    await coach.locator('.backrow .back').click();
+    await expect(coach).toHaveURL(/\/games\?when=past$/);
+    await expect(when.getByRole('radio', { name: 'Past' })).toBeChecked();
+
+    // the past practice: Awards first, as on a finished game
+    await pastRows.getByRole('link', { name: /^Practice/ }).click();
+    await expect(coach).toHaveURL(/\/practices\/[0-9a-f-]{36}$/);
+    const mvp = coach.getByRole('button', { name: /Practice MVP/ });
+    await expect(mvp).toContainText('Not given for this practice');
+    const heads = (await coach.locator('.page .section').allTextContents()).map((t) => t.trim());
+    expect(heads[0]).toBe('Awards');
+    await expect(coach.getByRole('button', { name: /Golden Glove/ })).toHaveCount(0);
+    await mvp.click();
+    const sheet = coach.getByRole('dialog', { name: 'Give Practice MVP' });
+    await expect(sheet.getByRole('button', { name: 'Ava, 0 so far' })).toBeVisible();
+    await sheet.getByRole('button', { name: /^Ava/ }).click();
+    await expect(sheet.getByRole('button', { name: 'Ava, 1 so far' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // more than one player at the same practice
+    await sheet.getByRole('button', { name: /^Ben/ }).click();
+    await expect(sheet.getByRole('button', { name: 'Ben, 1 so far' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // given by mistake: taken back
+    await sheet.getByRole('button', { name: /^Ben/ }).click();
+    await expect(sheet.getByRole('button', { name: 'Ben, 0 so far' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(mvp).toContainText('Ava');
+    await expect(mvp).not.toContainText('Ben');
+    // a player marked Out for this practice is not offered
+    await coach
+      .getByRole('radiogroup', { name: 'Cal: attendance' })
+      .getByRole('radio', { name: 'Out' })
+      .click();
+    await expect(coach.getByText(/Attendance · \d+ in · 1 out/)).toBeVisible();
+    await mvp.click();
+    await expect(sheet.getByRole('button', { name: /^Ava/ })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /^Cal/ })).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    // Back from the practice returns to Past too
+    await coach.locator('.backrow .back').click();
+    await expect(coach).toHaveURL(/\/games\?when=past$/);
+
+    // the parent: Practice MVP in the collection under Practice, earned; no Awards on the practice page
+    await parent.goto('/home');
+    await parent
+      .locator('.cabinet')
+      .getByRole('link', { name: /View All/i })
+      .or(parent.locator('.cabinet').getByRole('button', { name: /View All/i }))
+      .first()
+      .click();
+    await expect(parent.getByRole('heading', { level: 1, name: 'Trophies' })).toBeVisible();
+    await expect(parent.locator('.section', { hasText: /^Practice$/ })).toBeVisible();
+    const badge = parent.getByRole('button', { name: 'Practice MVP', exact: true });
+    await expect(badge).toBeVisible();
+    await expect(badge).not.toHaveClass(/unearned/);
+    await badge.click();
+    await expect(parent.getByRole('dialog', { name: 'Practice MVP' })).toContainText(
+      'For effort, focus and a great attitude at practice.',
+    );
+    await parent.getByRole('dialog', { name: 'Practice MVP' }).getByRole('button', { name: 'Done' }).click();
+    await parent.goto('/games?when=past');
+    await parent.getByRole('link', { name: /^Practice/ }).click();
+    await expect(parent.getByRole('heading', { level: 1 })).toContainText('Practice');
+    await expect(parent.getByRole('button', { name: /Practice MVP/ })).toHaveCount(0);
   });
 
   /* ---------- clock-based playing time (D65–D76) ---------- */

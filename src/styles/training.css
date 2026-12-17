@@ -1109,3 +1109,13 @@
   color: var(--text2);
   text-align: center;
 }
+/* how many of an award a player has so far, on their button in the picker (D149) */
+.pbtn .pcount {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+.pbtn.on .pcount {
+  opacity: 0.9;
+}

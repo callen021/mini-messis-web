@@ -107,9 +107,9 @@ select pg_temp.logout();
 
 -- platform admin: everything, including the only real delete
 select pg_temp.login('f4000000-0000-0000-0000-000000000005');
-select is((select count(*)::int from public.practices), 2, 'admin reads practices of a team they are not on');
+select is((select count(*)::int from public.practices where team_id = (select v from ctx where k = 'team')), 2, 'admin reads practices of a team they are not on');
 delete from public.practices where id = 'b4000000-0000-0000-0000-000000000002';
-select is((select count(*)::int from public.practices), 1, 'admin can hard-delete');
+select is((select count(*)::int from public.practices where team_id = (select v from ctx where k = 'team')), 1, 'admin can hard-delete');
 select pg_temp.logout();
 
 select * from finish();

@@ -17,9 +17,14 @@
 --
 -- What it does NOT touch: drill attempts, Dones, streaks, games, goals, players, or any other row.
 -- Safe to run twice (everything is `if exists`).
+--
+-- Practice MVP (D149, 20261216000100_practice_mvp.sql) is built on these tables, so this script
+-- takes it out too. To remove Practice MVP alone, run scripts/rollback-practice-mvp.sql instead.
 -- =====================================================================================================
 begin;
 
+drop function if exists public.revoke_practice_achievement(uuid, uuid, text);
+drop function if exists public.award_practice_achievement(uuid, uuid, text);
 drop function if exists public.achievement_backfill();
 drop function if exists public.achievement_backfill_preview();
 drop function if exists public.revoke_game_achievement(uuid, uuid, text);
@@ -149,7 +154,7 @@ $$;
 revoke all on function public.record_drill_attempt(uuid, uuid, int, int, numeric, public.drill_mode) from public, anon;
 grant execute on function public.record_drill_attempt(uuid, uuid, int, int, numeric, public.drill_mode) to authenticated, service_role;
 
-delete from supabase_migrations.schema_migrations where version in ('20261215000100', '20261215000200');
+delete from supabase_migrations.schema_migrations where version in ('20261215000100', '20261215000200', '20261216000100');
 
 notify pgrst, 'reload schema';
 commit;

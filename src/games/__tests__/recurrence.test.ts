@@ -4,6 +4,7 @@ import {
   MAX_SERIES,
   filterSchedule,
   mergeSchedule,
+  pastSchedule,
   practiceLine,
   practiceMinutes,
   weekdayOf,
@@ -117,5 +118,54 @@ describe('practice text', () => {
     expect(practiceMinutes({ start_time: '18:30:00', end_time: '20:00:00' })).toBe(90);
     expect(practiceMinutes({ start_time: '18:30:00', end_time: null })).toBeNull();
     expect(practiceMinutes({ start_time: '18:30:00', end_time: '18:00:00' })).toBeNull();
+  });
+});
+
+describe('Schedule → Past (D149)', () => {
+  const games = [
+    {
+      id: 'g1',
+      game_date: '2026-11-14',
+      start_time: '09:00:00',
+      status: 'upcoming' as const,
+      season_id: 's2',
+    },
+    { id: 'g2', game_date: '2026-11-01', start_time: null, status: 'done' as const, season_id: 's2' },
+    { id: 'g3', game_date: '2026-11-07', start_time: '10:00:00', status: 'done' as const, season_id: 's2' },
+    { id: 'g4', game_date: '2026-11-08', start_time: '10:00:00', status: 'live' as const, season_id: 's2' },
+    { id: 'g5', game_date: '2026-06-01', start_time: '10:00:00', status: 'done' as const, season_id: 's1' },
+  ];
+  const practices = [
+    practice({ id: 'p1', practice_date: '2026-11-04', start_time: '18:30:00', season_id: 's2' }),
+    practice({ id: 'p2', practice_date: '2026-11-07', start_time: '18:30:00', season_id: 's2' }),
+    practice({ id: 'p3', practice_date: '2026-11-05', status: 'cancelled', season_id: 's2' }),
+    practice({ id: 'p4', practice_date: '2026-11-09', start_time: '08:00:00', season_id: 's2' }),
+    practice({ id: 'p5', practice_date: '2026-11-11', season_id: 's2' }),
+    practice({ id: 'p6', practice_date: '2026-06-03', season_id: 's1' }),
+  ];
+  const ids = (list: ReturnType<typeof pastSchedule<(typeof games)[number]>>) =>
+    list.map((i) => (i.kind === 'game' ? i.game.id : i.practice.id));
+
+  it('finished games and practices before today, newest first, this season only', () => {
+    // same day: the later start first
+    expect(ids(pastSchedule(games, practices, '2026-11-09', 's2'))).toEqual(['p2', 'g3', 'p3', 'p1', 'g2']);
+  });
+  it('leaves today’s practice, upcoming games and the live game to the other list', () => {
+    const past = ids(pastSchedule(games, practices, '2026-11-09', 's2'));
+    for (const id of ['p4', 'p5', 'g1', 'g4']) expect(past).not.toContain(id);
+    // nothing is in both lists, nothing but the live game is in neither
+    const upcoming = mergeSchedule(games, practices, '2026-11-09').map((i) =>
+      i.kind === 'game' ? i.game.id : i.practice.id,
+    );
+    expect(upcoming.filter((id) => past.includes(id))).toEqual([]);
+  });
+  it('keeps a cancelled practice, and the Games | Practices filter applies', () => {
+    const past = pastSchedule(games, practices, '2026-11-09', 's2');
+    expect(ids(filterSchedule(past, 'games'))).toEqual(['g3', 'g2']);
+    expect(ids(filterSchedule(past, 'practices'))).toEqual(['p2', 'p3', 'p1']);
+  });
+  it('with no season known it lists every season', () => {
+    expect(ids(pastSchedule(games, practices, '2026-11-09'))).toContain('g5');
+    expect(ids(pastSchedule(games, practices, '2026-11-09'))).toContain('p6');
   });
 });

@@ -13,6 +13,7 @@ import { BadgeSheet } from './BadgeSheet';
 
 const CATEGORIES: readonly { key: string; title: string }[] = [
   { key: 'game', title: 'Games' },
+  { key: 'practice', title: 'Practice' },
   { key: 'training', title: 'Training' },
   { key: 'championship', title: 'Champions' },
 ];

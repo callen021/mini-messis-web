@@ -1064,6 +1064,7 @@ export type Database = {
           game_id: string | null
           id: string
           player_id: string
+          practice_id: string | null
           source_key: string
         }
         ComputedFields: never
@@ -1075,6 +1076,7 @@ export type Database = {
           game_id?: string | null
           id?: string
           player_id: string
+          practice_id?: string | null
           source_key?: string
         }
         Update: {
@@ -1085,6 +1087,7 @@ export type Database = {
           game_id?: string | null
           id?: string
           player_id?: string
+          practice_id?: string | null
           source_key?: string
         }
         Relationships: [
@@ -1114,6 +1117,13 @@ export type Database = {
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: false
+            referencedRelation: "practices"
             referencedColumns: ["id"]
           },
         ]
@@ -2329,6 +2339,10 @@ export type Database = {
         Args: { p_game_id: string; p_key: string; p_player_id: string }
         Returns: undefined
       }
+      award_practice_achievement: {
+        Args: { p_key: string; p_player_id: string; p_practice_id: string }
+        Returns: undefined
+      }
       bench_apply: {
         Args: { p_append: string[]; p_lineup_id: string; p_remove: string[] }
         Returns: undefined
@@ -2858,6 +2872,10 @@ export type Database = {
       }
       revoke_game_achievement: {
         Args: { p_game_id: string; p_key: string; p_player_id: string }
+        Returns: undefined
+      }
+      revoke_practice_achievement: {
+        Args: { p_key: string; p_player_id: string; p_practice_id: string }
         Returns: undefined
       }
       roster_directory: {

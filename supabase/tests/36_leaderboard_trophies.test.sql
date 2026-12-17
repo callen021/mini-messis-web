@@ -282,7 +282,7 @@ select throws_ok($$select public.player_trophies('eb000000-0000-0000-0000-000000
 select is((select count(*)::int from public.player_achievements where player_id <> 'eb000000-0000-0000-0000-00000000000a'), 0, 'or read another child''s badges from the table');
 select ok((select count(*)::int from public.player_achievements where player_id = 'eb000000-0000-0000-0000-00000000000a') > 0, 'they read their own child''s');
 select is((select count(*)::int from public.home_drill_attempts where player_id <> 'eb000000-0000-0000-0000-00000000000a'), 0, 'the leaderboard opens no other child''s training records');
-select is((select count(*)::int from public.achievements), 15, 'everyone signed in reads the fifteen badges');
+select is((select count(*)::int from public.achievements), 16, 'everyone signed in reads the sixteen badges');
 select throws_ok($$select public.team_training_leaderboard((select v from ctx where k = 'other'), 'week')$$, '42501', null, 'a parent cannot open another team''s leaderboard');
 select throws_ok($$select public.team_training_leaderboard((select v from ctx where k = 'team'), 'year')$$, '22023', null, 'the leaderboard is by week or by month');
 select throws_ok($$select * from public.training_points((select v from ctx where k = 'team'))$$, '42501', null, 'the points behind it are not readable');

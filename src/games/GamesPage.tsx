@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { LoadingScreen, useIsStaff } from '@/auth/guards';
 import { AnnouncementBanner } from '@/board/AnnouncementBanner';
 import { Scoreline } from '@/components/Badge';
@@ -24,6 +24,7 @@ import {
   useFinishGame,
   useGames,
   useScoreEvents,
+  useSeasons,
 } from './api';
 import { useGameClock } from '@/clock/api';
 import { directionsUrl } from './directions';
@@ -42,13 +43,16 @@ import { NewGameSheet } from './NewGameSheet';
 import { PracticeBadge } from './PracticeBadge';
 import { type Practice, useCreatePractices, usePractices } from './practices';
 import { PracticeSheet } from './PracticeSheet';
-import { filterSchedule, mergeSchedule } from './recurrence';
+import { filterSchedule, mergeSchedule, pastSchedule } from './recurrence';
 import { scheduleEvents } from './schedule-ics';
 import { ScorePanel } from './ScorePanel';
 import { describeEvent, scoreNoun } from './scoring';
 
 /** A game opened from the Schedule goes back in history, so the list keeps its place (D145). */
 const FROM_SCHEDULE = { from: '/games', fromLabel: 'Schedule' } as const;
+/** Opened from Past: the same, and the address Back returns to still says Past (D149). */
+const FROM_PAST = { from: '/games?when=past', fromLabel: 'Schedule' } as const;
+type WhenView = 'upcoming' | 'past';
 
 /** A schedule row's two detail lines: bold date and time, then the quieter place / notes. */
 function When({ date, time, end }: { date: string; time: string | null; end?: string | null }) {
@@ -86,6 +90,7 @@ export function PracticeRow({
   today,
   mark,
   snack,
+  past = false,
 }: {
   practice: Practice;
   today: string;
@@ -93,6 +98,8 @@ export function PracticeRow({
   mark?: React.ReactNode;
   /** The snack icon, open or taken (D115). */
   snack?: React.ReactNode;
+  /** Opened from the Past list (D149). */
+  past?: boolean;
 }) {
   const cancelled = p.status === 'cancelled';
   const directions = cancelled ? null : directionsUrl(p.address, p.location);
@@ -100,6 +107,7 @@ export function PracticeRow({
     <div className="rowwrap">
       <Row
         to={`/practices/${p.id}`}
+        state={past ? FROM_PAST : FROM_SCHEDULE}
         className={`${cancelled ? 'practice cancelled' : 'practice'}${directions ? ' hasdir' : ''}`}
         label={<span className={cancelled ? 'strike' : undefined}>Practice</span>}
         detail={
@@ -129,6 +137,7 @@ function GameRow({
   today,
   mark,
   snack,
+  past = false,
 }: {
   game: GameWithScore;
   today: string;
@@ -136,6 +145,8 @@ function GameRow({
   mark?: React.ReactNode;
   /** The snack icon, open or taken (D115). */
   snack?: React.ReactNode;
+  /** A finished game in the Past list (D149): its score, and Back returns to Past. */
+  past?: boolean;
 }) {
   const directions = directionsUrl(g.address, g.location);
   const place = [g.location, g.home_away ? HOME_AWAY_LABEL[g.home_away] : ''].filter(Boolean).join(' · ');
@@ -143,15 +154,16 @@ function GameRow({
     <div className="rowwrap">
       <Row
         to={`/games/${g.id}`}
-        state={FROM_SCHEDULE}
+        state={past ? FROM_PAST : FROM_SCHEDULE}
         className={directions ? 'hasdir' : undefined}
         label={`vs ${g.opponent}`}
         detail={
           <>
-            <When date={g.game_date} time={g.start_time} />
+            {/* a finished game: the day and the score are the row; the arrangements are on its page */}
+            <When date={g.game_date} time={past ? null : g.start_time} />
             {mark}
             {snack}
-            {(place || g.parent_notes) && (
+            {!past && (place || g.parent_notes) && (
               <>
                 <br />
                 {[place, g.parent_notes].filter(Boolean).join(' · ')}
@@ -161,9 +173,10 @@ function GameRow({
         }
         chevron
       >
+        {past && <Scoreline us={g.us} them={g.them} />}
         <GameBadge game={g} today={today} />
       </Row>
-      <DirectionsLink href={directions} place={g.address ?? g.location} />
+      {!past && <DirectionsLink href={directions} place={g.address ?? g.location} />}
     </div>
   );
 }
@@ -184,6 +197,11 @@ export function GamesPage() {
   const setView = useUIStore((s) => s.setGamesView);
   const games = useGames(teamId);
   const practices = usePractices(teamId);
+  const seasons = useSeasons(teamId);
+  // Upcoming | Past lives in the address, so Back from an event returns to the same list (D149)
+  const [search, setSearch] = useSearchParams();
+  const when: WhenView = search.get('when') === 'past' ? 'past' : 'upcoming';
+  const isPast = when === 'past';
   const create = useCreateGame(teamId);
   const createPractices = useCreatePractices(teamId);
   const confirmStart = useStartCheck(teamId);
@@ -198,7 +216,11 @@ export function GamesPage() {
   const live = list.find((g) => g.status === 'live') ?? null;
   const today = todayISO();
   const upcoming = mergeSchedule(list, practices.data ?? [], today);
-  const shown = filterSchedule(upcoming, view);
+  const currentSeason = (seasons.data ?? []).find((s) => s.is_current)?.id ?? null;
+  const shown = filterSchedule(
+    isPast ? pastSchedule(list, practices.data ?? [], today, currentSeason) : upcoming,
+    view,
+  );
   const gameCount = upcoming.filter((i) => i.kind === 'game').length;
   const practiceCount = upcoming.length - gameCount;
   const events = scheduleEvents(upcoming, team.name);
@@ -276,8 +298,13 @@ export function GamesPage() {
   ]
     .filter(Boolean)
     .join(' · ');
-  const empty =
-    view === 'games'
+  const empty = isPast
+    ? view === 'games'
+      ? 'No finished games this season.'
+      : view === 'practices'
+        ? 'No past practices this season.'
+        : 'Nothing has happened yet this season.'
+    : view === 'games'
       ? 'No upcoming games.'
       : view === 'practices'
         ? 'No upcoming practices.'
@@ -310,13 +337,24 @@ export function GamesPage() {
     >
       <AnnouncementBanner />
       {live && <LiveGameCard game={live} />}
-      {events.length > 0 && (
+      {events.length > 0 && !isPast && (
         <Toolbar className={`noprint${live ? ' mt-3' : ''}`}>
           <Button variant="tinted" onClick={addAll}>
             Add all to calendar
           </Button>
         </Toolbar>
       )}
+      <Segmented<WhenView>
+        wide
+        label="Upcoming or past"
+        value={when}
+        onChange={(v) => setSearch(v === 'past' ? { when: 'past' } : {}, { replace: true })}
+        options={[
+          { value: 'upcoming', label: 'Upcoming' },
+          { value: 'past', label: 'Past' },
+        ]}
+        className={live || (events.length && !isPast) ? 'mt-3' : undefined}
+      />
       <Segmented<GamesView>
         wide
         label="Schedule view"
@@ -327,9 +365,9 @@ export function GamesPage() {
           { value: 'games', label: 'Games' },
           { value: 'practices', label: 'Practices' },
         ]}
-        className={live || events.length ? 'mt-3' : undefined}
+        className="mt-3"
       />
-      <Section>Coming up</Section>
+      <Section>{isPast ? 'Past · this season' : 'Coming up'}</Section>
       <Group>
         {shown.map((item) =>
           item.kind === 'game' ? (
@@ -337,25 +375,27 @@ export function GamesPage() {
               key={item.game.id}
               game={item.game}
               today={today}
-              mark={markFor({ kind: 'game', id: item.game.id }, item.date)}
-              snack={snackFor('game', item.game)}
+              past={isPast}
+              mark={isPast ? undefined : markFor({ kind: 'game', id: item.game.id }, item.date)}
+              snack={isPast ? undefined : snackFor('game', item.game)}
             />
           ) : (
             <PracticeRow
               key={item.practice.id}
               practice={item.practice}
               today={today}
-              mark={markFor({ kind: 'practice', id: item.practice.id }, item.date)}
-              snack={snackFor('practice', item.practice)}
+              past={isPast}
+              mark={isPast ? undefined : markFor({ kind: 'practice', id: item.practice.id }, item.date)}
+              snack={isPast ? undefined : snackFor('practice', item.practice)}
             />
           ),
         )}
         {shown.length === 0 && <Row label={empty} />}
       </Group>
       <Footer>
-        Games and practices are listed together by date. A cancelled practice stays crossed out so nobody
-        shows up to an empty field. Past games and the season record are under Team → Season. Add all to
-        calendar saves every upcoming event in one go; the arrow on a row opens directions.
+        {isPast
+          ? 'This season’s finished games and earlier practices, newest first. A practice moves here the day after it. The season record and past seasons are under Team → Season.'
+          : 'Games and practices are listed together by date. A cancelled practice stays crossed out so nobody shows up to an empty field. Finished games and earlier practices are under Past. Add all to calendar saves every upcoming event in one go; the arrow on a row opens directions.'}
       </Footer>
       {isStaff && (
         <>

@@ -22,6 +22,9 @@ export const trophyKeys = {
   definitions: (sport: SportKey) => ['trophies', 'definitions', sport] as const,
   player: (playerId: string) => ['trophies', 'player', playerId] as const,
   game: (gameId: string) => ['trophies', 'game', gameId] as const,
+  practice: (practiceId: string) => ['trophies', 'practice', practiceId] as const,
+  /** How many of one award each player holds (the practice picker, D149). */
+  counts: (teamId: string, key: string) => ['trophies', 'counts', teamId, key] as const,
 };
 
 const base = import.meta.env.BASE_URL;
@@ -126,6 +129,61 @@ export function useSetGameAward(gameId: string) {
     onSettled: (_d, _e, v) =>
       Promise.all([
         qc.invalidateQueries({ queryKey: trophyKeys.game(gameId) }),
+        qc.invalidateQueries({ queryKey: trophyKeys.player(v.playerId) }),
+      ]),
+  });
+}
+
+/** The coach awards given at one practice (D149). Staff only, like the game ones. */
+export function usePracticeAwards(practiceId: string, keys: readonly string[], enabled = true) {
+  return useQuery({
+    queryKey: trophyKeys.practice(practiceId),
+    enabled: enabled && keys.length > 0,
+    queryFn: async (): Promise<GameAward[]> => {
+      const { data, error } = await supabase
+        .from('player_achievements')
+        .select('player_id, achievement_key')
+        .eq('practice_id', practiceId)
+        .in('achievement_key', [...keys]);
+      if (error) throw dbError(error);
+      return data;
+    },
+  });
+}
+
+/** Player id → how many times they hold each of these awards, across every event. Staff only. */
+export function useAwardCounts(teamId: string, playerIds: readonly string[], keys: readonly string[]) {
+  const key = [...keys].sort().join(',');
+  return useQuery({
+    queryKey: [...trophyKeys.counts(teamId, key), [...playerIds].sort().join(',')],
+    enabled: playerIds.length > 0 && keys.length > 0,
+    queryFn: async (): Promise<GameAward[]> => {
+      const { data, error } = await supabase
+        .from('player_achievements')
+        .select('player_id, achievement_key')
+        .in('player_id', [...playerIds])
+        .in('achievement_key', [...keys]);
+      if (error) throw dbError(error);
+      return data;
+    },
+  });
+}
+
+/** Give (or take back) a coach award for one practice. */
+export function useSetPracticeAward(practiceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { playerId: string; key: string; on: boolean }) => {
+      const { error } = await supabase.rpc(
+        v.on ? 'award_practice_achievement' : 'revoke_practice_achievement',
+        { p_practice_id: practiceId, p_player_id: v.playerId, p_key: v.key },
+      );
+      if (error) throw dbError(error);
+    },
+    onSettled: (_d, _e, v) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: trophyKeys.practice(practiceId) }),
+        qc.invalidateQueries({ queryKey: ['trophies', 'counts'] }),
         qc.invalidateQueries({ queryKey: trophyKeys.player(v.playerId) }),
       ]),
   });

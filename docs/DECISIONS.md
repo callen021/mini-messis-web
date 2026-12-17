@@ -2338,3 +2338,57 @@ so all of this applies to both. No database change.
 - **The trophy count** ("×2") moves from the bottom-right, where it sat on the badge's name, to
   the top-right corner of the artwork, as a smaller dark pill with white text. `BadgeButton`
   draws every badge, so the cabinet and the View All collection change together.
+
+## 2026-12-16 — Practice MVP, and past events on Schedule
+
+### D149. Practice MVP: a coach award tied to a practice; Schedule gets Upcoming | Past
+
+**Practice MVP.** A sixteenth badge, for effort, focus and a great attitude at practice, not for
+the most talented player. It extends the achievements of D144; there is no second award system.
+
+- _The badge._ Key `practice_mvp`, soccer only, coach-awarded, repeatable, in a new badge category
+  `practice` (the View All collection shows it as a "Practice" group between Games and Training).
+  The cabinet shows one badge with a count, like The Wall.
+- _Tied to a practice._ `player_achievements` has a `practice_id` beside `game_id` (never both),
+  and the source key is `practice:<practice id>`: once per player per practice, any number of
+  players at one practice, dated the practice's day.
+- _Who gives it._ Coaches and assistant coaches (`award_practice_achievement`,
+  `revoke_practice_achievement`), the same people as Golden Glove and The Wall. Taking it back has
+  none of the giving rules.
+- _When._ From the practice's start time on, in the team's timezone; a practice with no start
+  time, from the start of its day (the rule "We went" uses). Any past practice, never a cancelled
+  one.
+- _Who can receive it._ A player on the roster who is not marked Out **for that practice**, by the
+  practice's own reply. That is a reply, not a roll call: parents reply until the practice starts,
+  coaches at any time, and a player nobody marked Out counts as there. The Team tab's "out" switch
+  is today's flag and says nothing about a past practice, so it is not read (the practice page's
+  Attendance list does read it; the two can differ for an old practice). A player who joined the
+  team after the practice is offered. "We went" check-ins are not used: only some parents tap them.
+- _Afterwards._ An award already given stays if the player is then marked Out or the practice is
+  cancelled, until a coach takes it back. A cancelled practice shows the Awards section only while
+  it still has an award to take back, and offers nobody new.
+- _On the practice page._ An "Awards" section first on the page, as on a finished game, for staff
+  on a soccer team once the practice has started. Each player's button carries their Practice MVP
+  count so far, so the coach can spread it around. Parents have no such section.
+- _No points._ Leaderboard points come from drills only; the automatic sync never touches a coach
+  award.
+- _A gap closed._ `award_game_achievement` took any coach badge; it now takes game badges only, so
+  Practice MVP cannot be given for a game, and the game page lists game awards only.
+- Migration `20261216000100_practice_mvp.sql`; `scripts/rollback-practice-mvp.sql` undoes it alone.
+
+**Schedule → Past.** Schedule listed only what was coming, so a past practice had no route at all
+and a past game only Team → Season.
+
+- An Upcoming | Past switch above All | Games | Practices, which filters either list. Upcoming is
+  the default and is unchanged.
+- Past is the current season's finished games (with the score) and the practices dated before
+  today, newest first, cancelled practices crossed out as before. Schedule has no season picker;
+  past seasons stay under Team → Season, which is untouched.
+- A practice moves to Past the day after it, the moment it leaves Upcoming, so nothing is in both
+  lists. A practice from earlier today is still under Upcoming, where a coach reaches it straight
+  after training to give the award.
+- Past is in the address (`/games?when=past`): Back from a game or practice opened there returns
+  to Schedule with Past still chosen. The practice page's Back now follows where it was opened
+  from, as the game page's does (D145).
+- A practice that is over no longer carries the "Today" tag (it was shown for any past date; such
+  a practice could not be opened before).

@@ -11,7 +11,11 @@ export function PracticeBadge({
   today?: string;
 }) {
   if (practice.status === 'cancelled') return <Badge status="cancelled">Cancelled</Badge>;
-  const when = today && practice.practice_date ? timingLabel(practice.practice_date, today) : null;
+  // a practice that is over has no "how soon" (D149: past practices are listed and opened now)
+  const when =
+    today && practice.practice_date && practice.practice_date >= today
+      ? timingLabel(practice.practice_date, today)
+      : null;
   return (
     <span className="badges">
       <Badge>Practice</Badge>

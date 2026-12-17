@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Api from '../api';
 import { type Achievement, type GameAward, recentTrophies, type Trophy } from '../api';
 import { GameAwards } from '../GameAwards';
+import { PracticeAwards } from '../PracticeAwards';
 import { TrophyCabinet } from '../TrophyCabinet';
 
 const badge = (key: string, name: string, o: Partial<Achievement> = {}): Achievement => ({
@@ -28,6 +29,12 @@ const BADGES: Achievement[] = [
   badge('hat_trick', 'Hat Trick', { sort_order: 30, repeatable: true }),
   badge('golden_glove', 'Golden Glove', { sort_order: 70, repeatable: true, award_type: 'coach' }),
   badge('the_wall', 'The Wall', { sort_order: 80, repeatable: true, award_type: 'coach' }),
+  badge('practice_mvp', 'Practice MVP', {
+    sort_order: 95,
+    repeatable: true,
+    award_type: 'coach',
+    category: 'practice',
+  }),
   badge('getting_started', 'Getting Started', { sort_order: 100, category: 'training' }),
   badge('on_fire', 'On Fire', { sort_order: 110, category: 'training', permanent: true }),
 ];
@@ -42,6 +49,11 @@ const api = vi.hoisted(() => ({
   trophies: [] as unknown[],
   awards: [] as unknown[],
   set: vi.fn(),
+  practiceAwards: [] as unknown[],
+  counts: [] as unknown[],
+  setPractice: vi.fn(),
+  roster: [] as unknown[],
+  rsvps: [] as unknown[],
 }));
 vi.mock('../api', async () => {
   const actual = await vi.importActual<typeof Api>('../api');
@@ -51,8 +63,13 @@ vi.mock('../api', async () => {
     useTrophies: () => ({ data: api.trophies, isPending: false, isError: false }),
     useGameAwards: () => ({ data: api.awards, isPending: false, isError: false }),
     useSetGameAward: () => ({ mutate: api.set, isPending: false }),
+    usePracticeAwards: () => ({ data: api.practiceAwards, isPending: false }),
+    useAwardCounts: () => ({ data: api.counts, isPending: false }),
+    useSetPracticeAward: () => ({ mutate: api.setPractice, isPending: false }),
   };
 });
+vi.mock('@/teams/api', () => ({ usePlayers: () => ({ data: api.roster, isPending: false }) }));
+vi.mock('@/rsvp/api', () => ({ useRsvps: () => ({ data: api.rsvps, isPending: false }) }));
 vi.mock('@/teams/TeamContext', () => ({ useCurrentTeam: () => ({ sport: 'soccer' }) }));
 vi.mock('@/components/Toast', () => ({ useToast: () => vi.fn() }));
 
@@ -154,6 +171,8 @@ describe('coach awards on a game (D144)', () => {
     expect(screen.getByRole('button', { name: /Golden Glove/ })).toHaveTextContent('Sam');
     expect(screen.getByRole('button', { name: /The Wall/ })).toHaveTextContent('Not given for this game');
     expect(screen.queryByRole('button', { name: /Hat Trick/ })).toBeNull();
+    // Practice MVP belongs to a practice (D149)
+    expect(screen.queryByRole('button', { name: /Practice MVP/ })).toBeNull();
   });
 
   it('gives an award to a player, and takes it back from one who has it', async () => {
@@ -171,5 +190,95 @@ describe('coach awards on a game (D144)', () => {
       { playerId: 'p1', key: 'golden_glove', on: false },
       expect.anything(),
     );
+  });
+});
+
+describe('Practice MVP on a practice (D149)', () => {
+  const mvp = (player_id: string): GameAward => ({ player_id, achievement_key: 'practice_mvp' });
+  beforeEach(() => {
+    api.roster = [
+      { id: 'p1', first_name: 'Sam', jersey_number: '7' },
+      { id: 'p2', first_name: 'Lee', jersey_number: null },
+      { id: 'p3', first_name: 'Kit', jersey_number: '3' },
+      { id: 'p4', first_name: 'Max', jersey_number: null },
+    ];
+    // Kit is out for this practice; Max is out for another one
+    api.rsvps = [
+      { practice_id: 'pr1', game_id: null, player_id: 'p3', status: 'out' },
+      { practice_id: 'pr2', game_id: null, player_id: 'p4', status: 'out' },
+      { practice_id: 'pr1', game_id: null, player_id: 'p2', status: 'going' },
+    ];
+    api.practiceAwards = [mvp('p1')];
+    api.counts = [mvp('p1'), mvp('p1'), mvp('p1'), mvp('p4')];
+    api.setPractice.mockReset();
+  });
+
+  it('shows only Practice MVP, with who has it for this practice', () => {
+    render(<PracticeAwards practiceId="pr1" cancelled={false} />);
+    expect(screen.getByRole('button', { name: /Practice MVP/ })).toHaveTextContent('Sam');
+    expect(screen.queryByRole('button', { name: /Golden Glove/ })).toBeNull();
+    api.practiceAwards = [];
+    render(<PracticeAwards practiceId="pr1" cancelled={false} />);
+    expect(screen.getAllByRole('button', { name: /Practice MVP/ })[1]).toHaveTextContent(
+      'Not given for this practice',
+    );
+  });
+
+  it('offers every player not marked Out for this practice, each with their count so far', async () => {
+    render(<PracticeAwards practiceId="pr1" cancelled={false} />);
+    await userEvent.click(screen.getByRole('button', { name: /Practice MVP/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Give Practice MVP' });
+    const names = within(sheet)
+      .getAllByRole('button', { pressed: undefined })
+      .map((b) => b.getAttribute('aria-label'))
+      .filter(Boolean);
+    expect(names).toEqual(['Sam, 3 so far', 'Lee, 0 so far', 'Max, 1 so far']);
+    expect(within(sheet).queryByRole('button', { name: /Kit/ })).toBeNull();
+    expect(within(sheet).getByRole('button', { name: /Sam/ })).toHaveTextContent('×3');
+    expect(within(sheet).getByRole('button', { name: /Sam/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('gives it to more than one player, and takes it back', async () => {
+    render(<PracticeAwards practiceId="pr1" cancelled={false} />);
+    await userEvent.click(screen.getByRole('button', { name: /Practice MVP/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Give Practice MVP' });
+    await userEvent.click(within(sheet).getByRole('button', { name: /Lee/ }));
+    expect(api.setPractice).toHaveBeenLastCalledWith(
+      { playerId: 'p2', key: 'practice_mvp', on: true },
+      expect.anything(),
+    );
+    await userEvent.click(within(sheet).getByRole('button', { name: /Max/ }));
+    expect(api.setPractice).toHaveBeenLastCalledWith(
+      { playerId: 'p4', key: 'practice_mvp', on: true },
+      expect.anything(),
+    );
+    await userEvent.click(within(sheet).getByRole('button', { name: /Sam/ }));
+    expect(api.setPractice).toHaveBeenLastCalledWith(
+      { playerId: 'p1', key: 'practice_mvp', on: false },
+      expect.anything(),
+    );
+  });
+
+  it('a holder marked Out afterwards, or gone from the roster, is still listed to take it back', async () => {
+    api.practiceAwards = [mvp('p3'), mvp('gone')];
+    render(<PracticeAwards practiceId="pr1" cancelled={false} />);
+    expect(screen.getByRole('button', { name: /Practice MVP/ })).toHaveTextContent('Kit, Removed player');
+    await userEvent.click(screen.getByRole('button', { name: /Practice MVP/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Give Practice MVP' });
+    expect(within(sheet).getByRole('button', { name: /Kit/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(sheet).getByRole('button', { name: /Removed player/ })).toBeInTheDocument();
+  });
+
+  it('a cancelled practice: nothing, unless an award is still there to take back', async () => {
+    api.practiceAwards = [];
+    const none = render(<PracticeAwards practiceId="pr1" cancelled />);
+    expect(screen.queryByText('Awards')).toBeNull();
+    none.unmount();
+    api.practiceAwards = [mvp('p1')];
+    render(<PracticeAwards practiceId="pr1" cancelled />);
+    await userEvent.click(screen.getByRole('button', { name: /Practice MVP/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Give Practice MVP' });
+    expect(within(sheet).getAllByRole('button', { pressed: true })).toHaveLength(1);
+    expect(within(sheet).queryByRole('button', { name: /Lee/ })).toBeNull();
   });
 });

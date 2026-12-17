@@ -1,8 +1,12 @@
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { LoadingScreen, useIsStaff } from '@/auth/guards';
 import { AttendanceSection } from '@/rsvp/AttendanceSection';
 import { ParentRsvpSection } from '@/rsvp/ParentRsvpSection';
+import { type PlayerBackState, playerBack } from '@/skills/playerBack';
 import { PracticeWent } from '@/training/PracticeWent';
+import { eventStarted, teamNowStamp } from '@/training/streak';
+import { TROPHY_SPORTS } from '@/trophies/api';
+import { PracticeAwards } from '@/trophies/PracticeAwards';
 import { SnackSection } from '@/snacks/SnackSection';
 import { parentLocked } from '@/rsvp/rsvp';
 import { useOfferBoardPost } from '@/board/offer';
@@ -23,13 +27,20 @@ import { type Practice, usePractice, useUpdatePractice } from './practices';
 import { practiceLine } from './recurrence';
 import { PracticeBadge } from './PracticeBadge';
 
+/** Back to where the practice was opened from (Schedule keeps Upcoming or Past, D149); Schedule otherwise. */
+function usePracticeBack() {
+  const state = (useLocation().state ?? {}) as PlayerBackState;
+  return playerBack(state, { to: '/games', label: 'Schedule' });
+}
+
 export function PracticePage() {
   const { practiceId } = useParams<{ practiceId: string }>();
+  const back = usePracticeBack();
   const practice = usePractice(practiceId);
   if (practice.isPending) return <LoadingScreen />;
   if (!practice.data) {
     return (
-      <Page title="Practice" back={{ to: '/games', label: 'Schedule' }}>
+      <Page title="Practice" back={back}>
         <p className="sub">This practice is no longer available.</p>
       </Page>
     );
@@ -40,7 +51,8 @@ export function PracticePage() {
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 function PracticeDetail({ practice: p }: { practice: Practice }) {
-  const { teamId, team } = useCurrentTeam();
+  const { teamId, team, sport } = useCurrentTeam();
+  const back = usePracticeBack();
   const isStaff = useIsStaff();
   const toast = useToast();
   const sheet = useActionSheet();
@@ -50,6 +62,8 @@ function PracticeDetail({ practice: p }: { practice: Practice }) {
   const onError = (e: unknown) => toast(errorMessage(e));
   const patch = (patch: Parameters<typeof update.mutate>[0]) => update.mutate(patch, { onError });
   const cancelled = p.status === 'cancelled';
+  // its date and start time have come, in the team's timezone; no start time, the start of its day
+  const started = eventStarted(p.practice_date, p.start_time, teamNowStamp(team.timezone));
   const directions = directionsUrl(p.address, p.location);
 
   const cancelFlow = async () => {
@@ -108,8 +122,12 @@ function PracticeDetail({ practice: p }: { practice: Practice }) {
           <PracticeBadge practice={p} today={todayISO()} />
         </>
       }
-      back={{ to: '/games', label: 'Schedule' }}
+      back={back}
     >
+      {/* Practice MVP (D149): coaches, soccer, from the start time on; placed as on a finished game */}
+      {isStaff && TROPHY_SPORTS.includes(sport) && started && (
+        <PracticeAwards practiceId={p.id} cancelled={cancelled} />
+      )}
       <Section>Details</Section>
       <Group>
         {isStaff ? (

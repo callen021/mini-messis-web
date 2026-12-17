@@ -26,6 +26,7 @@ vi.mock('../api', async () => {
   return {
     ...actual,
     useGames: () => ({ data: games, isPending: false }),
+    useSeasons: () => ({ data: [{ id: 's', is_current: true }], isPending: false }),
     useCreateGame: () => ({ mutate: createGame, isPending: false }),
     useScoreEvents: () => ({ data: [], isPending: false }),
     useAddScoreEvent: () => ({ mutate: vi.fn(), isPending: false }),
@@ -143,9 +144,9 @@ const practice = (over: Partial<Practice>): Practice => ({
   ...over,
 });
 
-function renderPage(role: TeamContextValue['role'] = 'coach') {
+function renderPage(role: TeamContextValue['role'] = 'coach', at = '/games') {
   return render(
-    <MemoryRouter initialEntries={['/games']}>
+    <MemoryRouter initialEntries={[at]}>
       <ToastProvider>
         <ActionSheetProvider>
           <TeamProviderForTests value={ctx(role)}>
@@ -253,7 +254,7 @@ describe('Schedule page', () => {
     expect(screen.getByText('Today')).toBeInTheDocument();
     expect(screen.getByText('Tomorrow')).toBeInTheDocument();
     expect(screen.getByText('This week')).toBeInTheDocument();
-    expect(screen.getByText('Upcoming')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming', { selector: '.badge' })).toBeInTheDocument();
     expect(screen.getByText('Practice', { selector: '.badge' })).toBeInTheDocument();
     expect(document.querySelectorAll('.when').length).toBe(4);
     const dirs = screen.getAllByRole('link', { name: /^Directions to/ });
@@ -315,5 +316,66 @@ describe('Schedule page', () => {
     expect(screen.getByText('Nothing scheduled. Tap + Add for a game or a practice.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Practices' }));
     expect(screen.getByText('No upcoming practices.')).toBeInTheDocument();
+  });
+
+  it('Upcoming | Past: Past lists this season’s finished games and earlier practices, newest first (D149)', async () => {
+    games = [
+      ...games.map((g) => ({ ...g, season_id: 's' })),
+      game({
+        id: 'g9',
+        opponent: 'Owls',
+        game_date: '2026-02-01',
+        status: 'done',
+        us: 0,
+        them: 3,
+        season_id: 's',
+      }),
+      game({ id: 'gx', opponent: 'Oldies', game_date: '2025-06-01', status: 'done', season_id: 'last' }),
+    ];
+    practices = [
+      ...practices,
+      practice({ id: 'p0', practice_date: '2026-01-20' }),
+      practice({ id: 'pc', practice_date: '2026-01-15', status: 'cancelled' }),
+      practice({ id: 'px', practice_date: '2025-06-03', season_id: 'last' }),
+    ];
+    renderPage();
+    const when = screen.getByRole('radiogroup', { name: 'Upcoming or past' });
+    expect(within(when).getByRole('radio', { name: 'Upcoming' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText('vs Owls')).not.toBeInTheDocument();
+
+    await userEvent.click(within(when).getByRole('radio', { name: 'Past' }));
+    expect(screen.getByText('Past · this season')).toBeInTheDocument();
+    expect(screen.queryByText('vs Tigers')).not.toBeInTheDocument();
+    expect(screen.queryByText('vs Oldies')).not.toBeInTheDocument();
+    const rows = screen
+      .getAllByRole('link')
+      .filter((a) => /^\/(games|practices)\//.test(a.getAttribute('href') ?? ''));
+    expect(rows.map((a) => a.getAttribute('href'))).toEqual([
+      '/games/g9',
+      '/practices/p0',
+      '/practices/pc',
+      '/games/g0',
+    ]);
+    // a finished game shows its score; a past practice has no "how soon" tag; nothing to add to a calendar
+    expect(rows[0]).toHaveTextContent(/0.*3/);
+    expect(rows[0]).toHaveTextContent('Loss');
+    expect(rows[1]).not.toHaveTextContent(/Today|Tomorrow|Upcoming/);
+    expect(rows[2]).toHaveTextContent('Cancelled');
+    expect(screen.queryByRole('button', { name: 'Add all to calendar' })).not.toBeInTheDocument();
+
+    // All | Games | Practices filters Past too
+    await userEvent.click(screen.getByRole('radio', { name: 'Practices' }));
+    expect(screen.queryByText('vs Owls')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Practice').length).toBeGreaterThan(0);
+    await userEvent.click(within(when).getByRole('radio', { name: 'Upcoming' }));
+    expect(screen.getByText('Coming up')).toBeInTheDocument();
+  });
+
+  it('the address chooses the list, and an empty Past says so', () => {
+    games = [];
+    practices = [];
+    renderPage('parent', '/games?when=past');
+    expect(screen.getByRole('radio', { name: 'Past' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('Nothing has happened yet this season.')).toBeInTheDocument();
   });
 });

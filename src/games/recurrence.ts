@@ -79,6 +79,28 @@ export function mergeSchedule<G extends ScheduleGame>(
   return items.sort(byDateTime);
 }
 
+/**
+ * Schedule → Past (D149): finished games and the practices dated before today (cancelled ones
+ * too, crossed out), newest first. With a season, only that season's. A practice from earlier
+ * today is still under Upcoming, where it has been all day.
+ */
+export function pastSchedule<G extends ScheduleGame & { season_id?: string | null }>(
+  games: readonly G[],
+  practices: readonly Practice[],
+  today: string,
+  seasonId: string | null = null,
+): ScheduleItem<G>[] {
+  const inSeason = (id: string | null | undefined) => !seasonId || id === seasonId;
+  const items: ScheduleItem<G>[] = [];
+  for (const g of games)
+    if (g.status === 'done' && inSeason(g.season_id))
+      items.push({ kind: 'game', date: g.game_date, time: g.start_time, game: g });
+  for (const p of practices)
+    if (p.practice_date < today && inSeason(p.season_id))
+      items.push({ kind: 'practice', date: p.practice_date, time: p.start_time, practice: p });
+  return items.sort((a, b) => byDateTime(b, a));
+}
+
 export type ScheduleFilter = 'all' | 'games' | 'practices';
 
 /** The All | Games | Practices segment applied to a merged schedule (order preserved). */
