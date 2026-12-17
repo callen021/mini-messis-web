@@ -22,7 +22,7 @@ export default defineConfig({
         short_name: "Mini-Messi's",
         description: 'Lineups, playing time, games and skills for youth-sports teams.',
         theme_color: '#0b7a4b',
-        background_color: '#f2f2f7',
+        background_color: '#ebebf0',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '.',

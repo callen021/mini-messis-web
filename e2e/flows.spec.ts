@@ -419,6 +419,29 @@ test.describe('coach and parent flows', () => {
     await expect(parent.getByRole('link', { name: 'Whole team rotation' })).toHaveCount(0);
   });
 
+  test('the bottom bar ends exactly at the bottom of the window on every tab, with the page never shifted; Settings → Screen check agrees (D150)', async () => {
+    const nav = parent.getByRole('navigation', { name: 'Main' });
+    const measure = () =>
+      parent.evaluate(() => ({
+        gap: Math.round(
+          window.innerHeight - (document.querySelector('.tabbar')?.getBoundingClientRect().bottom ?? -1),
+        ),
+        scrollY: Math.round(window.scrollY),
+        docTaller: document.documentElement.scrollHeight - window.innerHeight,
+      }));
+    for (const tab of ['Field', 'Team', 'Schedule', 'Training', 'Ava']) {
+      await nav.getByRole('link', { name: tab, exact: true }).click();
+      await expect(nav.locator('.tab.active')).toHaveText(tab);
+      // scrolled to the end of the page and back: the bar stays put and the document never moves
+      await parent.locator('.app-main').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      expect(await measure(), tab).toEqual({ gap: 0, scrollY: 0, docTaller: 0 });
+    }
+    await parent.goto('/settings/screen');
+    await expect(parent.getByText('The bar is on the bottom edge')).toBeVisible();
+    await parent.goto('/home');
+    await expect(parent.getByRole('heading', { level: 1, name: 'Ava' })).toBeVisible();
+  });
+
   test("contact card: approval made the parent a contact; roster shows parents' names (D57)", async () => {
     // the coach: Ava's card lists Parent Pat with the invite phone, In app, call/text/email/vCard
     await coach.goto('/team');

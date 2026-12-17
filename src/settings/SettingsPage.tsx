@@ -262,6 +262,12 @@ export function SettingsPage() {
           In Safari, tap Share → <b style={{ color: 'var(--text)', fontWeight: 600 }}>Add to Home Screen</b>{' '}
           to run Mini-Messi&apos;s full screen like a native app.
         </div>
+        <Row
+          to="/settings/screen"
+          label="Screen check"
+          detail="If the bottom bar is not at the bottom of the screen"
+          chevron
+        />
       </Group>
       <Footer>Your theme and field view are saved to your account and follow you between devices.</Footer>
     </Page>

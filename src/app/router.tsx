@@ -259,6 +259,12 @@ export const routes: RouteObject[] = [
                         ),
                       },
                       {
+                        path: '/settings/screen',
+                        element: lazyPage(() =>
+                          import('@/settings/ScreenCheckPage').then((m) => ({ default: m.ScreenCheckPage })),
+                        ),
+                      },
+                      {
                         path: '/settings/season',
                         element: lazyPage(() =>
                           import('@/settings/NewSeasonPage').then((m) => ({ default: m.NewSeasonPage })),

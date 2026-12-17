@@ -1023,7 +1023,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px 10px 14px;
+  /* the card's own 16px, as every row's label (D150) */
+  padding: 10px 12px 10px 16px;
 }
 .cabinetrow .badges {
   flex: 1;
@@ -1031,6 +1032,9 @@
   grid-template-columns: repeat(5, minmax(0, 48px));
   gap: 8px;
   min-width: 0;
+  /* each badge is drawn inside its square with clear space round it (2 to 8px a side at this
+     size): pulled back by the usual amount, the artwork itself starts on the card's padding */
+  margin-left: -5px;
 }
 .cabinetrow .none {
   flex: 1;

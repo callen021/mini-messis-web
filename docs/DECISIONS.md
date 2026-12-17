@@ -2392,3 +2392,43 @@ and a past game only Team → Season.
   from, as the game page's does (D145).
 - A practice that is over no longer carries the "Today" tag (it was shown for any past date; such
   a practice could not be opened before).
+
+### D150. Light mode readable at 4.5:1, the bottom bar's self-repair widened with a Screen check page, trophies on the card's padding
+
+**Light-mode colours.** Section headings and secondary text used `rgba(60, 60, 67, 0.6)`, about
+3.3:1 on the page and 3.4:1 on a white card, under the 4.5:1 guideline.
+
+- `--text2` is now a solid `#5e5e63`: 5.4:1 on the page, 6.5:1 on a card.
+- The page background `--bg` goes from `#f2f2f7` to `#ebebf0`, so white cards stand out more. The
+  request suggested about `#e8e8ed`; on that the green tint (`#0b7a4b`, used for links such as
+  "earlier today" straight on the page) falls to 4.4:1, so the page stops one step lighter, where
+  the tint is 4.5:1. Cards stay white; dark mode is untouched; the installed app's splash colour
+  follows the page.
+- Only the shared tokens changed. `src/styles/__tests__/tokens.test.ts` reads `tokens.css` and
+  fails if secondary text or the tint drops under 4.5:1 on the page or a card.
+
+**Bottom bar above the bottom edge in the installed iPhone app.** Reported again after D110 to
+D112 fixed it. Nothing in the shell changed between that fix and this report: the bar's CSS, the
+page's viewport line, `useViewportReset` and the scroller are as they were, so no commit can be
+named as the cause, and the installed mode cannot be reproduced on a computer. What is left is the
+page being left shifted (the D111 symptom) by something other than a field losing focus, or iOS
+giving the installed app a window shorter than the screen.
+
+- _Repair on every likely trigger._ `useViewportReset` put the page back only after a field lost
+  focus or the keyboard closed. It now also does so when the app opens, comes back from the
+  background or from the page cache, is rotated or resized, when the document itself is scrolled,
+  and after any touch ends (each at once and again 300 ms later), never while a field is focused.
+- _A guard._ `src/styles/__tests__/shell.test.ts` fails if any piece of the D110 to D112 shell is
+  removed (viewport-fit=cover, the fixed bar at bottom 0 with the home-indicator inset as its
+  padding, the document that never scrolls). A browser flow checks on every tab that the bar ends
+  exactly at the bottom of the window with the document unscrolled.
+- _Settings → Screen check._ A page that says on the phone whether the bar is on the bottom edge
+  and, if not, which way it is off (page shifted, bar short of the window, window shorter than the
+  screen) with the numbers. If the band survives this release, those numbers say which cause it is.
+- Not done: forcing the bar lower with a negative offset. Without knowing the cause it would push
+  the icons under the home indicator on phones where the bar is already right.
+
+**Trophies row.** The row's left padding was 14px against the card's 16px, and each badge is drawn
+inside its square with 2 to 8px of clear space, so the artwork began about 7px in from the card's
+text. The padding is 16px and the badges are pulled back 5px: the artwork starts on the text's
+line. View All stays on the right.

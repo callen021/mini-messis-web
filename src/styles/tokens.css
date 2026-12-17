@@ -2,13 +2,15 @@
    The legacy app set data-theme / data-sport on <body>; here they live on <html> so the
    pre-paint script in index.html can apply them before React mounts (no theme flash). */
 :root {
-  --bg: #f2f2f7;
+  /* light mode (D150): the page a touch darker than the white cards, and the secondary gray solid
+     and dark enough to read on both: 5.4:1 on the page, 6.5:1 on a card (4.5:1 is the guideline) */
+  --bg: #ebebf0;
   --panel: #ffffff;
   --panel2: #f2f2f7;
   --fill: rgba(120, 120, 128, 0.12);
   --fill2: rgba(120, 120, 128, 0.2);
   --text: #000;
-  --text2: rgba(60, 60, 67, 0.6);
+  --text2: #5e5e63;
   --text3: rgba(60, 60, 67, 0.3);
   --sep: rgba(60, 60, 67, 0.29);
   --tint: #0b7a4b;

@@ -25,6 +25,13 @@ export function resetViewport(): void {
  * from one field straight to another is left alone too (D112), so the page never jumps mid-form.
  * A route change resets as well (see useMainScroll), and a closing sheet blurs its field first,
  * so a form that unmounts on submit still takes this path.
+ *
+ * The bar came back off the bottom once more (D150) with nothing in the shell changed, so a field
+ * losing focus is not the only way the document ends up moved. Since nothing in the app ever
+ * scrolls the document on purpose, the window is also put back whenever it could have moved and no
+ * field has the focus (no keyboard to make room for): when the app starts, comes back to the
+ * front or is shown again, when the window is resized or turned, when the document itself
+ * scrolls, and after every touch. A stray offset then lasts until the next tap at most.
  */
 export function useViewportReset(): void {
   useEffect(() => {
@@ -49,13 +56,43 @@ export function useViewportReset(): void {
       // the keyboard is closed when the visual viewport is (nearly) the whole layout viewport
       if (vv && vv.height >= window.innerHeight - 40 && (vv.offsetTop || window.scrollY)) resetViewport();
     };
+    // the catch-all (D150): never while a field has the focus, so the keyboard keeps its room
+    const settle = () => {
+      if (isField(document.activeElement)) return;
+      resetViewport();
+    };
+    const settleSoon = () => {
+      settle();
+      // iOS finishes its own adjustment a moment after the event
+      const t = window.setTimeout(() => {
+        timers.delete(t);
+        settle();
+      }, 300);
+      timers.add(t);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') settleSoon();
+    };
+    settleSoon();
     document.addEventListener('focusout', onFocusOut, true);
     vv?.addEventListener('resize', onViewport);
     vv?.addEventListener('scroll', onViewport);
+    window.addEventListener('pageshow', settleSoon);
+    window.addEventListener('resize', settleSoon);
+    window.addEventListener('orientationchange', settleSoon);
+    window.addEventListener('scroll', settle, { passive: true });
+    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener('touchend', settle, { passive: true, capture: true });
     return () => {
       document.removeEventListener('focusout', onFocusOut, true);
       vv?.removeEventListener('resize', onViewport);
       vv?.removeEventListener('scroll', onViewport);
+      window.removeEventListener('pageshow', settleSoon);
+      window.removeEventListener('resize', settleSoon);
+      window.removeEventListener('orientationchange', settleSoon);
+      window.removeEventListener('scroll', settle);
+      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('touchend', settle, { capture: true });
       for (const t of timers) window.clearTimeout(t);
     };
   }, []);
