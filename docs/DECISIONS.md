@@ -2452,3 +2452,20 @@ it, which is why D150 found none.
   in the installed app, and also reports the bottom of the scrolling page and the top inset, so
   one reading says whether the bar reached the edge and whether the page behind it followed.
 - The shell guard test pins the new line with the rest.
+
+### D152. The Contact card row is the first row of Details; the child page's sections are evenly spaced
+
+D148 put the Contact card as a card of its own at the very bottom of the parent's child page. With
+no heading above it, it sat straight under the Allergies footer, the one place on the page where
+the gap between a footer and what follows was not the usual one.
+
+- The row is now the first row of the Details card, above Birthdate, and the standalone card is
+  gone. A parent whose link is not confirmed yet still gets the row, first in the card that says
+  the details are waiting for a coach.
+- Measured at 390px in light and dark: every heading on the page is 22px under whatever ends the
+  section before it (a card, the stat tiles or a footer), 6px above its own card, and every footer
+  6px under its card. No spacing rule had to change; the stray card was the only exception. A
+  browser flow now checks both the row's place and that the headings' gaps are all the same.
+- The coach's page for a player (`/players/:id`) is the contact card itself, so it has no such row
+  to move; its sections measure the same 22 / 6 / 6 throughout and are unchanged. A coach who is
+  also a parent sees the child page like any parent, with the change.

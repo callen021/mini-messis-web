@@ -411,11 +411,33 @@ test.describe('coach and parent flows', () => {
     await expect(parent.getByRole('link', { name: /vs Tigers/ })).toBeVisible();
     // nothing about the next game's lineup on Home (D145)
     await expect(parent.getByText('Ava in the next game')).toHaveCount(0);
-    // no skill result yet: no Skills section at all; the contact card is the page's last row (D148)
+    // no skill result yet: no Skills section at all (D148)
     await expect(parent.getByLabel('Shirt size')).toBeVisible(); // a guardian may edit details
     await expect(parent.getByText('Personal bests', { exact: false })).toHaveCount(0);
     await expect(parent.getByRole('link', { name: 'Full skills history' })).toHaveCount(0);
-    await expect(parent.locator('.app-main .row').last()).toHaveText('Contact card');
+    // the Contact card is the first row of the Details card, above Birthdate (D152)
+    await expect(
+      parent
+        .locator('.group', { has: parent.getByLabel('Shirt size') })
+        .locator('.row')
+        .first(),
+    ).toHaveText('Contact card');
+    await expect(parent.getByRole('link', { name: 'Contact card' })).toHaveCount(1);
+    // every heading sits the same distance under whatever ends the section before it
+    const gaps = await parent
+      .locator('.app-main .section')
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.previousElementSibling)
+          .map((el) =>
+            Math.round(
+              el.getBoundingClientRect().top -
+                (el.previousElementSibling as Element).getBoundingClientRect().bottom,
+            ),
+          ),
+      );
+    expect(gaps.length).toBeGreaterThan(2);
+    expect(new Set(gaps).size, gaps.join(' ')).toBe(1);
     await expect(parent.getByRole('link', { name: 'Whole team rotation' })).toHaveCount(0);
   });
 
@@ -726,7 +748,29 @@ test.describe('coach and parent flows', () => {
     const skillRows = parent.locator('.group', { has: parent.getByText(/Best 12/) }).locator('.row');
     await expect(skillRows).toHaveCount(1);
     await expect(parent.getByText('No results yet')).toHaveCount(0);
-    await expect(parent.locator('.app-main .row').last()).toHaveText('Contact card');
+    // the Contact card is the first row of the Details card, above Birthdate (D152)
+    await expect(
+      parent
+        .locator('.group', { has: parent.getByLabel('Shirt size') })
+        .locator('.row')
+        .first(),
+    ).toHaveText('Contact card');
+    await expect(parent.getByRole('link', { name: 'Contact card' })).toHaveCount(1);
+    // every heading sits the same distance under whatever ends the section before it
+    const gaps = await parent
+      .locator('.app-main .section')
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.previousElementSibling)
+          .map((el) =>
+            Math.round(
+              el.getBoundingClientRect().top -
+                (el.previousElementSibling as Element).getBoundingClientRect().bottom,
+            ),
+          ),
+      );
+    expect(gaps.length).toBeGreaterThan(2);
+    expect(new Set(gaps).size, gaps.join(' ')).toBe(1);
     // home → skills history → back to home
     await parent.getByRole('link', { name: 'Full skills history' }).click();
     await expect(parent).toHaveURL(/\/skills$/);

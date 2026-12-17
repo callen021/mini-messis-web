@@ -295,6 +295,16 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
     );
   }
 
+  // the first row of the Details card, linked or not: the way to the people on this child (D152)
+  const contactCard = (
+    <Row
+      to={`/players/${child.id}`}
+      state={{ from: '/home', fromLabel: child.first_name }}
+      label="Contact card"
+      chevron
+    />
+  );
+
   return (
     <>
       <Section>{live ? 'Right now' : 'Next up'}</Section>
@@ -406,28 +416,25 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
       <Section>Details</Section>
       {confirmed ? (
         <>
-          <DetailsSection compact playerId={child.id} playerName={child.first_name} canEdit />
+          <DetailsSection
+            compact
+            playerId={child.id}
+            playerName={child.first_name}
+            canEdit
+            lead={contactCard}
+          />
           <Section>Allergies</Section>
           <AllergiesSection compact playerId={child.id} teamId={teamId} playerName={child.first_name} />
         </>
       ) : (
         <Group>
+          {contactCard}
           <Row
             label={`Your coach will confirm your link to ${child.first_name} to show their details.`}
             detail="Birthdate, shirt size and skill results appear here once a coach confirms you are their parent."
           />
         </Group>
       )}
-
-      {/* always the last row, whatever sections are showing (D148) */}
-      <Group>
-        <Row
-          to={`/players/${child.id}`}
-          state={{ from: '/home', fromLabel: child.first_name }}
-          label="Contact card"
-          chevron
-        />
-      </Group>
     </>
   );
 }
