@@ -411,8 +411,11 @@ test.describe('coach and parent flows', () => {
     await expect(parent.getByRole('link', { name: /vs Tigers/ })).toBeVisible();
     // nothing about the next game's lineup on Home (D145)
     await expect(parent.getByText('Ava in the next game')).toHaveCount(0);
-    await expect(parent.getByText('Personal bests', { exact: false })).toBeVisible();
+    // no skill result yet: no Skills section at all; the contact card is the page's last row (D148)
     await expect(parent.getByLabel('Shirt size')).toBeVisible(); // a guardian may edit details
+    await expect(parent.getByText('Personal bests', { exact: false })).toHaveCount(0);
+    await expect(parent.getByRole('link', { name: 'Full skills history' })).toHaveCount(0);
+    await expect(parent.locator('.app-main .row').last()).toHaveText('Contact card');
     await expect(parent.getByRole('link', { name: 'Whole team rotation' })).toHaveCount(0);
   });
 
@@ -661,10 +664,10 @@ test.describe('coach and parent flows', () => {
     await parent.locator('.group').getByRole('link', { name: /Ava/ }).click();
     await parent.getByRole('button', { name: 'Team', exact: true }).click();
     await expect(parent).toHaveURL(/\/team$/);
-    // home → skills history → back to home
+    // home → contact card → back to home
     await parent.goto('/home');
-    await parent.getByRole('link', { name: 'Full skills history' }).click();
-    await expect(parent).toHaveURL(/\/skills$/);
+    await parent.getByRole('link', { name: 'Contact card' }).click();
+    await expect(parent).toHaveURL(/\/players\/[0-9a-f-]+$/);
     await parent.getByRole('button', { name: 'Ava', exact: true }).click();
     await expect(parent).toHaveURL(/\/home$/);
     await parent.setViewportSize({ width: 412, height: 915 });
@@ -695,6 +698,17 @@ test.describe('coach and parent flows', () => {
     // the parent's skills page shows Ava's new result without a reload of anything else
     await parent.goto('/home');
     await expect(parent.getByText(/Best 12/)).toBeVisible();
+    // the Skills section is there now, with only the test that has a result (D148)
+    await expect(parent.getByText('Skills · personal bests')).toBeVisible();
+    const skillRows = parent.locator('.group', { has: parent.getByText(/Best 12/) }).locator('.row');
+    await expect(skillRows).toHaveCount(1);
+    await expect(parent.getByText('No results yet')).toHaveCount(0);
+    await expect(parent.locator('.app-main .row').last()).toHaveText('Contact card');
+    // home → skills history → back to home
+    await parent.getByRole('link', { name: 'Full skills history' }).click();
+    await expect(parent).toHaveURL(/\/skills$/);
+    await parent.getByRole('button', { name: 'Ava', exact: true }).click();
+    await expect(parent).toHaveURL(/\/home$/);
   });
 
   test('practice library: Training → Library, First Touch with Learn and Coach Setup at 375px in both themes; the coach adjusts the setup, the parent reads it, Reset to default (D123)', async () => {
@@ -1953,6 +1967,19 @@ test.describe('coach and parent flows', () => {
       [...starters].sort(),
     );
     await expect(coach.getByRole('combobox', { name: 'Formation' })).toHaveValue(kickoffFormation);
+    // Rotation starts over (D147): 0 min for everyone, and a line leads to the finished game
+    await coach.goto('/team?view=rotation');
+    await expect(coach.getByText('Playing time', { exact: true })).toBeVisible();
+    await expect(coach.getByText(/last game vs/)).toHaveCount(0);
+    await expect(coach.locator('.minrow.onfield')).toHaveCount(0);
+    const zeroRows = coach.locator('.minrow .mintext', { hasText: /^0 min · 0 shifts$/ });
+    await expect(zeroRows).toHaveCount(await coach.locator('.minrow .mintext').count());
+    await coach.getByRole('link', { name: /No game in progress.*Last game: vs Lions/ }).click();
+    await expect(coach).toHaveURL(/\/games\/[0-9a-f-]+$/);
+    await expect(coach.getByText('Playing time', { exact: true })).toBeVisible();
+    await expect(coach.locator('.tabbar .tab.active')).toHaveText('Team');
+    await coach.locator('.backrow .back').click();
+    await expect(coach).toHaveURL(/\/team/);
     await coach.goto('/team?view=season');
     await coach.getByRole('radio', { name: 'Season' }).click();
     await expect(coach.locator('.stathead .stat', { hasText: 'MIN' })).toBeVisible();

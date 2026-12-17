@@ -1,45 +1,34 @@
-import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Row } from '@/components/List';
 import { useCurrentTeam } from '@/teams/TeamContext';
-import { useSkillResults, useSkillTests } from './api';
-import {
-  bestOf,
-  coachResults,
-  defaultFor,
-  fmtResult,
-  mainSide,
-  type SkillResult,
-  sortResults,
-} from './defaults';
+import { useSkillBestRows } from './bests';
+import { bestOf, defaultFor, fmtResult, mainSide } from './defaults';
 import { Sparkline } from './Sparkline';
 
 /**
  * One row per shown test: name, personal best, latest, a trend sparkline. Shared by the player
  * page and the parent home (D53). RLS already limits a parent to their own children's results.
+ * A test with only results recorded at home shows those, labelled "At home" (D148).
  */
-export function SkillsBests({ playerId, playerName }: { playerId: string; playerName?: string }) {
-  const { teamId, sport } = useCurrentTeam();
+export function SkillsBests({
+  playerId,
+  playerName,
+  onlyWithResults = false,
+}: {
+  playerId: string;
+  playerName?: string;
+  /** Leave out the tests that have no result yet (the child's page, D148). */
+  onlyWithResults?: boolean;
+}) {
+  const { sport } = useCurrentTeam();
   const navigate = useNavigate();
   const location = useLocation();
-  const tests = useSkillTests(teamId);
-  const results = useSkillResults(teamId, [playerId]);
-  const shown = useMemo(() => (tests.data ?? []).filter((t) => t.is_active), [tests.data]);
-  const byTest = useMemo(() => {
-    const m = new Map<string, SkillResult[]>();
-    for (const r of sortResults(coachResults(results.data ?? []))) {
-      const list = m.get(r.skill_test_id) ?? [];
-      list.push(r);
-      m.set(r.skill_test_id, list);
-    }
-    return m;
-  }, [results.data]);
+  const { rows } = useSkillBestRows(playerId, onlyWithResults);
 
-  if (shown.length === 0) return <div className="empty">No tests shown.</div>;
+  if (rows.length === 0) return <div className="empty">No tests shown.</div>;
   return (
     <>
-      {shown.map((t) => {
-        const all = byTest.get(t.id) ?? [];
+      {rows.map(({ test: t, results: all, home }) => {
         const list = mainSide(t, all);
         const best = bestOf(t, list);
         const last = all[all.length - 1];
@@ -58,6 +47,7 @@ export function SkillsBests({ playerId, playerName }: { playerId: string; player
           detail = `Best ${fmtResult(t, r)} · ${fmtResult(t, l)} · last ${fmtShort(last?.tested_on)}`;
         } else
           detail = `Best ${fmtResult(t, best)} · latest ${fmtResult(t, last)} · ${fmtShort(last?.tested_on)}`;
+        if (home) detail = `At home · ${detail}`;
         const isPb = !!best && list.length > 1 && best.id === list[list.length - 1]?.id;
         return (
           <Row

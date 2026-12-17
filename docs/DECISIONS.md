@@ -2296,3 +2296,45 @@ now only the live clock, the stints (D108) and an unconfirmed child link re-chec
   30-second stale time on the next visit to the screen, or the app being reopened.
 - No database change. The cost is a handful of small reads every 15 seconds per phone that has
   the app open during a live game.
+
+## 2026-12-16 — Rotation between games
+
+### D147. Rotation starts over when a game is finished
+
+Team → Rotation on a clock team kept showing the last finished game's minutes ("Playing time ·
+last game vs ...") until the next game started, which read as if those minutes still counted.
+
+- **Clock mode.** Only a live game is shown. Once a game is finished every player reads 0 min and
+  0 shifts, nobody is marked on the field, the heading is plain "Playing time" and the Balance
+  section is hidden. A line on top says "No game in progress" and links to the last finished
+  game's page, where its playing time lives and staff can still correct it. With no finished game
+  yet the line has no link. The next game's minutes appear as before the moment it starts.
+- **Periods mode.** Between games this view never showed minutes: it shows the plan, which
+  `finish_game` leaves as the last game's lineup so the coach starts from it, and which is edited
+  here (the boxes, Auto-fill). That stays. The same "No game in progress" line is added, and the
+  heading between games is "Plan for the next game" in place of "Playing time". Showing zeros there
+  would have hidden the plan the coach is working on (the user chose this over that, and over
+  clearing the plan at Finish).
+- The game page opened from the line goes Back to Rotation with the Team tab lit (D145).
+- Display only: no stored stints, lineups or stats change, and no migration. The finished game's
+  page and the season stats read the same data as before.
+
+## 2026-12-16 — The child's page: skills, contact card, trophy count
+
+### D148. Skills only when there are results; the contact card as the last row; a quieter count
+
+The child's page is the first tab for a parent and for a coach with a child on the team (D135),
+so all of this applies to both. No database change.
+
+- **Skills · personal bests** lists only the shown tests that have a result, and a result counts
+  whether a coach recorded it or it was recorded at home. With no result on any shown test the
+  whole section is gone, its footer with it. "Full skills history" stays in the footer whenever
+  the section shows, and that page still lists every test.
+- **A test with only Home results** gets a row built from those results, with "At home" in front
+  of the numbers. A test with any Coach result shows the Coach numbers alone, as before: the two
+  sources are still never combined (D132).
+- **Contact card** leaves the Skills footer and is its own row, the last on the page, always
+  there whatever sections are showing.
+- **The trophy count** ("×2") moves from the bottom-right, where it sat on the badge's name, to
+  the top-right corner of the artwork, as a smaller dark pill with white text. `BadgeButton`
+  draws every badge, so the cabinet and the View All collection change together.

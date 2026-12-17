@@ -995,19 +995,20 @@
 }
 .badgebtn .times {
   position: absolute;
+  /* top-right, clear of the name under the badge; dark so it reads on any artwork (D148) */
+  top: -2px;
   right: -2px;
-  bottom: -2px;
-  min-width: 20px;
-  padding: 1px 5px;
-  border-radius: 10px;
-  background: var(--tint);
-  color: var(--on-tint);
-  font-size: 11px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #1c1c1e;
+  color: #fff;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1.5;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 2px var(--panel);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.35);
 }
 .badgebtn .name {
   font-size: 12px;

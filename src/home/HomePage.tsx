@@ -30,6 +30,7 @@ import { DetailsSection } from '@/players/DetailsSection';
 import { useRsvps, useSetRsvp } from '@/rsvp/api';
 import { RsvpControl } from '@/rsvp/RsvpControl';
 import { RSVP_LABEL, parentLocked, repliesFor, statusOf } from '@/rsvp/rsvp';
+import { useSkillBestRows } from '@/skills/bests';
 import { SkillsBests } from '@/skills/SkillsBests';
 import { textColor } from '@/sports/colors';
 import { SPORTS, chipLabel } from '@/sports/definitions';
@@ -116,6 +117,7 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
   const setRsvp = useSetRsvp(teamId);
   const snack = useSnackFamily();
   const confirmed = links.data?.get(child.id) === 'approved';
+  const hasSkills = useSkillBestRows(child.id, true).rows.length > 0;
 
   const today = todayISO();
   const schedule = useMemo(
@@ -384,21 +386,22 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
         </Tiles>
       </Link>
 
-      <Section>Skills · personal bests</Section>
-      <Group>
-        <SkillsBests playerId={child.id} />
-      </Group>
-      <Footer>
-        The line is the trend over the last sessions; PB marks a new personal best. Tap a test for every
-        result.{' '}
-        <Link to={`/players/${child.id}/skills`} state={{ from: '/home', fromLabel: child.first_name }}>
-          Full skills history
-        </Link>{' '}
-        ·{' '}
-        <Link to={`/players/${child.id}`} state={{ from: '/home', fromLabel: child.first_name }}>
-          Contact card
-        </Link>
-      </Footer>
+      {/* only the tests with a result, recorded at home or by a coach; none at all, no section (D148) */}
+      {hasSkills && (
+        <>
+          <Section>Skills · personal bests</Section>
+          <Group>
+            <SkillsBests playerId={child.id} playerName={child.first_name} onlyWithResults />
+          </Group>
+          <Footer>
+            The line is the trend over the last sessions; PB marks a new personal best. Tap a test for every
+            result.{' '}
+            <Link to={`/players/${child.id}/skills`} state={{ from: '/home', fromLabel: child.first_name }}>
+              Full skills history
+            </Link>
+          </Footer>
+        </>
+      )}
 
       <Section>Details</Section>
       {confirmed ? (
@@ -415,6 +418,16 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
           />
         </Group>
       )}
+
+      {/* always the last row, whatever sections are showing (D148) */}
+      <Group>
+        <Row
+          to={`/players/${child.id}`}
+          state={{ from: '/home', fromLabel: child.first_name }}
+          label="Contact card"
+          chevron
+        />
+      </Group>
     </>
   );
 }
