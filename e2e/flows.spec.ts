@@ -1097,9 +1097,12 @@ test.describe('coach and parent flows', () => {
     const started = parent.locator('.cabinet').getByRole('button', { name: 'Getting Started' });
     await expect(started).toBeVisible();
     await expect(started.locator('img')).toHaveAttribute('src', /badges\/small\/getting-started\.png$/);
-    expect(
-      await started.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth),
-    ).toBe(128);
+    // the thumbnail loads lazily: wait for it, a single look can land before it has arrived
+    await expect
+      .poll(() =>
+        started.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth),
+      )
+      .toBe(128);
     await started.click();
     const detail = parent.getByRole('dialog', { name: 'Getting Started' });
     await expect(detail.locator('img')).toHaveAttribute('src', /badges\/getting-started\.png$/);
