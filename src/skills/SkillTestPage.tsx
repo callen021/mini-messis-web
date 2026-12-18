@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useLocation, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { LoadingScreen, useIsStaff } from '@/auth/guards';
 import { Button, Toolbar } from '@/components/Button';
 import { Footer, Group, Row, Section } from '@/components/List';
@@ -39,6 +39,7 @@ export function SkillTestPage() {
   const { teamId } = useCurrentTeam();
   const location = useLocation();
   const isStaff = useIsStaff();
+  const navigate = useNavigate();
   const toast = useToast();
   const sheet = useActionSheet();
   const players = usePlayers(teamId);
@@ -78,6 +79,8 @@ export function SkillTestPage() {
   const best = bestOf(test, list);
   const last = coach[coach.length - 1];
   const sessions = new Set(coach.map((r) => r.tested_on)).size;
+  const isMine = children.data?.has(playerId) ?? false;
+  const hasHome = all.some((r) => sourceOf(r) === 'home');
   const onError = (e: unknown) => toast(errorMessage(e));
 
   const deleteEditing = async () => {
@@ -103,6 +106,40 @@ export function SkillTestPage() {
           <Tile label="Latest" value={fmtResult(test, last)} />
           <Tile label="Sessions" value={sessions} />
         </Tiles>
+      )}
+      {/* the tiles are the coach's numbers; with results from home too, each source's own best (D153) */}
+      {canSee && hasHome && (
+        <>
+          <Section>Home and Coach</Section>
+          <Group>
+            <dl className="srcbests howto">
+              {(['coach', 'home'] as const).map((src) => {
+                const mine = mainSide(
+                  test,
+                  all.filter((r) => sourceOf(r) === src),
+                );
+                const b = bestOf(test, mine);
+                return (
+                  <div key={src} className={src}>
+                    <dt>
+                      <span className={`chip src ${src}`}>{SOURCE_LABEL[src]}</span>
+                    </dt>
+                    <dd>
+                      {b ? (
+                        <>
+                          Best <b>{fmtResult(test, b, false)}</b> · latest{' '}
+                          {fmtResult(test, mine[mine.length - 1], false)}
+                        </>
+                      ) : (
+                        'No results yet'
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </Group>
+        </>
       )}
       <Section>How to run it</Section>
       <Group>
@@ -138,6 +175,14 @@ export function SkillTestPage() {
               </div>
             )}
           </Group>
+        </>
+      )}
+      {!isStaff && isMine && (
+        <>
+          <Toolbar className="noprint">
+            <Button onClick={() => void navigate(`/training/${playerId}?tab=tests`)}>Record at home</Button>
+          </Toolbar>
+          <Footer>Results from home are recorded, changed and deleted under Training → Skill Tests.</Footer>
         </>
       )}
       {isStaff && (

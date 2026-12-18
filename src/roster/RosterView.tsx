@@ -24,7 +24,7 @@ import {
 
 /**
  * Team → Roster is the team directory (D57): number, name and the parents' first names the viewer
- * may see; tapping opens the contact card. Staff controls sit behind an Edit roster button; the
+ * may see; tapping opens the player's info page. Staff controls sit behind an Edit roster button; the
  * game-day out switch lives on Rotation.
  */
 export function RosterView({
@@ -230,7 +230,7 @@ export function RosterView({
         {editing
           ? 'Numbers and names save as you type. Removing a player keeps their name on past game results. Mark players out for a game on the Rotation view.'
           : canEdit
-            ? `${players.length} player${players.length === 1 ? '' : 's'}. Tap a player for their contact card. Add all to contacts saves every contact you can see to your phone.`
+            ? `${players.length} player${players.length === 1 ? '' : 's'}. Tap a player for their info. Add all to contacts saves every contact you can see to your phone.`
             : `${players.length} player${players.length === 1 ? '' : 's'}. Tap a player for the contacts their family shares with the team.`}
       </Footer>
       {canEdit && (

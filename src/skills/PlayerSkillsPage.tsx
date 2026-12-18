@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useLocation, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { LoadingScreen, useIsStaff } from '@/auth/guards';
 import { Button, Toolbar } from '@/components/Button';
 import { Footer, Group, Section } from '@/components/List';
@@ -30,6 +30,7 @@ export function PlayerSkillsPage() {
   const { teamId, team, sport } = useCurrentTeam();
   const S = SPORTS[sport];
   const isStaff = useIsStaff();
+  const navigate = useNavigate();
   const toast = useToast();
   const players = usePlayers(teamId);
   const children = useMyChildren();
@@ -104,10 +105,17 @@ export function PlayerSkillsPage() {
           <Button onClick={() => setRecording(true)}>Record a result</Button>
         </Toolbar>
       )}
+      {/* a parent reads here and records under Training (D153) */}
+      {!isStaff && isMine && (
+        <Toolbar className="noprint">
+          <Button onClick={() => void navigate(`/training/${playerId}?tab=tests`)}>Record at home</Button>
+        </Toolbar>
+      )}
       {canSee && (
         <Footer>
           Best is the personal best for each test; the line is the trend over the last sessions. Tap a test
-          for every result on record.{isMine ? ' This is your child.' : ''}
+          for every result on record, Home and Coach each with their label.
+          {isMine ? ' This is your child.' : ''}
         </Footer>
       )}
       {isStaff && (

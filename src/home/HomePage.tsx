@@ -22,11 +22,10 @@ import { ChildClockRow } from '@/clock/ChildClockRow';
 import { useCurrentPlan, useFormations, useMyChildLinks } from '@/lineups/api';
 import { toEnginePeriods } from '@/lineups/convert';
 import { errorMessage } from '@/lib/supabase';
-import { AllergiesSection } from '@/players/AllergiesSection';
+import { usePlayerAllergies, usePlayerDetails } from '@/players/api';
 import { AllergySummary } from '@/players/AllergySummary';
 import { familyLabel, snackCardLabel, snackWanted } from '@/snacks/snacks';
 import { useSnackFamily } from '@/snacks/useSnackFamily';
-import { DetailsSection } from '@/players/DetailsSection';
 import { useRsvps, useSetRsvp } from '@/rsvp/api';
 import { RsvpControl } from '@/rsvp/RsvpControl';
 import { RSVP_LABEL, parentLocked, repliesFor, statusOf } from '@/rsvp/rsvp';
@@ -295,14 +294,25 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
     );
   }
 
-  // the first row of the Details card, linked or not: the way to the people on this child (D152)
-  const contactCard = (
+  // who the child is lives on their info page (D153); this page only links to it, with a nudge
+  // while the birthdate, the shirt size or the allergies answer is still missing
+  const details = usePlayerDetails(child.id, confirmed);
+  const allergies = usePlayerAllergies(child.id, confirmed);
+  const toAdd =
+    confirmed &&
+    details.isSuccess &&
+    allergies.isSuccess &&
+    (!details.data?.birthdate || !details.data.shirt_size || !allergies.data?.status);
+  const infoRow = (
     <Row
       to={`/players/${child.id}`}
       state={{ from: '/home', fromLabel: child.first_name }}
-      label="Contact card"
+      label={`${child.first_name}’s info`}
+      detail={confirmed ? 'Contacts, birthdate, shirt size, allergies' : 'Contacts'}
       chevron
-    />
+    >
+      {toAdd && <span className="pill">Add details</span>}
+    </Row>
   );
 
   return (
@@ -413,28 +423,17 @@ function ChildHome({ child, kids }: { child: Player; kids: readonly Player[] }) 
         </>
       )}
 
+      {/* the last thing on the page: one row to the child's info, never the details themselves */}
       <Section>Details</Section>
-      {confirmed ? (
-        <>
-          <DetailsSection
-            compact
-            playerId={child.id}
-            playerName={child.first_name}
-            canEdit
-            lead={contactCard}
-          />
-          <Section>Allergies</Section>
-          <AllergiesSection compact playerId={child.id} teamId={teamId} playerName={child.first_name} />
-        </>
-      ) : (
-        <Group>
-          {contactCard}
+      <Group>
+        {infoRow}
+        {!confirmed && (
           <Row
             label={`Your coach will confirm your link to ${child.first_name} to show their details.`}
-            detail="Birthdate, shirt size and skill results appear here once a coach confirms you are their parent."
+            detail="Birthdate, shirt size and skill results appear once a coach confirms you are their parent."
           />
-        </Group>
-      )}
+        )}
+      </Group>
     </>
   );
 }

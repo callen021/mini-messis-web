@@ -16,13 +16,10 @@ export function AllergiesSection({
   playerId,
   teamId,
   playerName,
-  compact = false,
 }: {
   playerId: string;
   teamId: string;
   playerName: string;
-  /** Parent home: no section header of its own. */
-  compact?: boolean;
 }) {
   const toast = useToast();
   const row = usePlayerAllergies(playerId);
@@ -110,7 +107,7 @@ export function AllergiesSection({
 
   return (
     <>
-      {!compact && <Section>Allergies</Section>}
+      <Section>Allergies</Section>
       <Group className="allergies">
         <div className="achips" role="group" aria-label={`${playerName}’s allergies`}>
           <button

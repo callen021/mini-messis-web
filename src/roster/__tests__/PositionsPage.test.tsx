@@ -114,17 +114,26 @@ describe('EligibilitySection on the player card (D117)', () => {
     set.mockReset();
   });
 
-  it('one chip per group, off for never; a tap flips it', async () => {
+  it('read-only since D153: can play and never as text, nothing to tap but the link to the grid', () => {
     render(
-      <ToastProvider>
+      <MemoryRouter>
         <EligibilitySection playerId="p1" playerName="Nolan" teamId="t1" sport="soccer" />
-      </ToastProvider>,
+      </MemoryRouter>,
     );
-    const chips = screen.getByRole('group', { name: 'Nolan’s positions' });
-    expect(chips.querySelectorAll('.achip')).toHaveLength(4);
-    expect(screen.getByRole('button', { name: 'Goalie: never' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: 'Forward: can play' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(screen.getByRole('button', { name: 'Forward: can play' }));
-    expect(set).toHaveBeenCalledWith({ playerId: 'p1', group: 'ST', level: 'never' }, expect.anything());
+    expect(screen.getByText('Can play').closest('.row')).toHaveTextContent(/Defense · Midfield · Forward/);
+    expect(screen.getByText('Never').closest('.row')).toHaveTextContent('Goalie');
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('link', { name: /Change positions/ })).toHaveAttribute('href', '/team/positions');
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('no Never row for a player who can play everywhere', () => {
+    elig = NO_ELIGIBILITY;
+    render(
+      <MemoryRouter>
+        <EligibilitySection playerId="p1" playerName="Nolan" teamId="t1" sport="soccer" />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Never')).toBeNull();
   });
 });

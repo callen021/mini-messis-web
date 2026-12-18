@@ -2469,3 +2469,40 @@ the gap between a footer and what follows was not the usual one.
 - The coach's page for a player (`/players/:id`) is the contact card itself, so it has no such row
   to move; its sections measure the same 22 / 6 / 6 throughout and are unchanged. A coach who is
   also a parent sees the child page like any parent, with the change.
+
+### D153. One home for each thing about a player: the info page, the skills history, the Positions grid
+
+An audit (`docs/screen-inventory.md`) found the same information on more than one screen, most
+plainly Details and Allergies on both the child page and the Contact card it linked to.
+
+**The child's info.** The Contact card is the single home for who the child is, and is now called
+"[Child]'s info" ("Nolan's info") wherever it is named.
+
+- The child page no longer shows Details or Allergies. It ends with one row, "[Child]'s info ·
+  Contacts, birthdate, shirt size, allergies", that opens the page. This replaces D148's and
+  D152's placing of the Contact card row.
+- While the birthdate, the shirt size or the allergies answer is still missing, the row carries
+  an "Add details" pill, so a new parent still finds where to fill them in. Any one missing shows
+  it; it goes once all three are answered ("None" counts as an answer for allergies).
+- The info page keeps Parents, Details and Allergies for parents and coaches with the same
+  visibility and edit rules as before; nothing is hidden by role.
+- A parent whose link is not confirmed yet keeps the "waiting for your coach" row on the child
+  page, under the info row (which for them leads to the contacts only, as before).
+
+**Skill results.** A parent records under Training → Skill Tests and reads in the Full skills
+history; each links to the other.
+
+- Training → Skill Tests (My kid) shows the Home results only: their own best and latest, the list
+  the parent can change or delete, and Record at home. Each test links to its page in the history
+  (saying how many results the coach has there), and the list ends with a row to the Full skills
+  history. It used to list the coach's results as well.
+- The history is unchanged in what it shows. A test's page now adds a "Home and Coach" card with
+  each source's own best and latest whenever there are results from home, since the tiles above it
+  are the coach's numbers; Home and Coach are never mixed. A parent gets a "Record at home" button
+  on the history and on a test's page, which opens Training → Skill Tests for that child.
+
+**Positions a player can play.** Team → Positions is the only editor. The info page shows "Can
+play" and "Never" as text, read-only, with a "Change positions" row to the grid; Back from the grid
+returns to the player. Still coaches only.
+
+No database change.

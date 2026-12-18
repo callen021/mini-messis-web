@@ -265,18 +265,18 @@ test.describe('coach and parent flows', () => {
     // it survives a reload
     await coach.reload();
     await expect(coach.getByRole('button', { name: 'Hal Goalie: never' })).toBeVisible();
-    // the player card shows the same chips
+    // the player's info page shows the same, read-only, with the way back to the grid (D153)
     await coach.goto('/team');
     await coach.getByRole('radio', { name: 'Roster' }).click();
     await coach.locator('.group').getByRole('link', { name: /Hal/ }).click();
-    await expect(coach.getByRole('button', { name: 'Goalie: never' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    await expect(coach.getByRole('button', { name: 'Forward: can play' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(coach.locator('.row').filter({ hasText: 'Never' })).toContainText('Goalie');
+    await expect(coach.locator('.row').filter({ hasText: 'Can play' })).toContainText('Forward');
+    await expect(coach.getByRole('button', { name: /Goalie|Forward/ })).toHaveCount(0);
+    await coach.getByRole('link', { name: /Change positions/ }).click();
+    await expect(coach).toHaveURL(/\/team\/positions$/);
+    await expect(coach.getByRole('button', { name: 'Hal Goalie: never' })).toBeVisible();
+    await coach.getByRole('button', { name: 'Hal', exact: true }).click();
+    await expect(coach).toHaveURL(/\/players\/[0-9a-f-]+$/);
     // Auto-fill never puts Hal in goal
     await coach.goto('/field');
     await coach.locator('.actionbar').getByRole('button', { name: 'Clear' }).click();
@@ -412,17 +412,15 @@ test.describe('coach and parent flows', () => {
     // nothing about the next game's lineup on Home (D145)
     await expect(parent.getByText('Ava in the next game')).toHaveCount(0);
     // no skill result yet: no Skills section at all (D148)
-    await expect(parent.getByLabel('Shirt size')).toBeVisible(); // a guardian may edit details
+    // nothing filled in yet: the row to Ava's info asks for it (D153)
+    await expect(parent.getByRole('link', { name: /Ava’s info/ })).toContainText('Add details');
     await expect(parent.getByText('Personal bests', { exact: false })).toHaveCount(0);
     await expect(parent.getByRole('link', { name: 'Full skills history' })).toHaveCount(0);
-    // the Contact card is the first row of the Details card, above Birthdate (D152)
-    await expect(
-      parent
-        .locator('.group', { has: parent.getByLabel('Shirt size') })
-        .locator('.row')
-        .first(),
-    ).toHaveText('Contact card');
-    await expect(parent.getByRole('link', { name: 'Contact card' })).toHaveCount(1);
+    // who the child is lives on their info page: the child page ends with one row to it (D153)
+    await expect(parent.getByLabel('Shirt size')).toHaveCount(0);
+    await expect(parent.getByRole('group', { name: 'Ava’s allergies' })).toHaveCount(0);
+    await expect(parent.getByRole('link', { name: /Ava’s info/ })).toHaveCount(1);
+    await expect(parent.locator('.app-main .row').last()).toContainText('Ava’s info');
     // every heading sits the same distance under whatever ends the section before it
     const gaps = await parent
       .locator('.app-main .section')
@@ -583,7 +581,7 @@ test.describe('coach and parent flows', () => {
     await expect(danaPage.getByText('Your coach will confirm your link to Ben')).toHaveCount(0, {
       timeout: 15_000,
     });
-    await expect(danaPage.getByLabel('Shirt size')).toBeVisible();
+    await expect(danaPage.getByRole('link', { name: /Ben’s info/ })).toContainText('birthdate');
     await coach.goto('/settings');
     await expect(coach.getByRole('link', { name: /Members & join code/ })).not.toContainText('to confirm');
   });
@@ -709,10 +707,11 @@ test.describe('coach and parent flows', () => {
     await parent.locator('.group').getByRole('link', { name: /Ava/ }).click();
     await parent.getByRole('button', { name: 'Team', exact: true }).click();
     await expect(parent).toHaveURL(/\/team$/);
-    // home → contact card → back to home
+    // home → Ava's info → back to home; the details are edited there (D153)
     await parent.goto('/home');
-    await parent.getByRole('link', { name: 'Contact card' }).click();
+    await parent.getByRole('link', { name: /Ava’s info/ }).click();
     await expect(parent).toHaveURL(/\/players\/[0-9a-f-]+$/);
+    await expect(parent.getByLabel('Shirt size')).toBeVisible();
     await parent.getByRole('button', { name: 'Ava', exact: true }).click();
     await expect(parent).toHaveURL(/\/home$/);
     await parent.setViewportSize({ width: 412, height: 915 });
@@ -748,14 +747,11 @@ test.describe('coach and parent flows', () => {
     const skillRows = parent.locator('.group', { has: parent.getByText(/Best 12/) }).locator('.row');
     await expect(skillRows).toHaveCount(1);
     await expect(parent.getByText('No results yet')).toHaveCount(0);
-    // the Contact card is the first row of the Details card, above Birthdate (D152)
-    await expect(
-      parent
-        .locator('.group', { has: parent.getByLabel('Shirt size') })
-        .locator('.row')
-        .first(),
-    ).toHaveText('Contact card');
-    await expect(parent.getByRole('link', { name: 'Contact card' })).toHaveCount(1);
+    // who the child is lives on their info page: the child page ends with one row to it (D153)
+    await expect(parent.getByLabel('Shirt size')).toHaveCount(0);
+    await expect(parent.getByRole('group', { name: 'Ava’s allergies' })).toHaveCount(0);
+    await expect(parent.getByRole('link', { name: /Ava’s info/ })).toHaveCount(1);
+    await expect(parent.locator('.app-main .row').last()).toContainText('Ava’s info');
     // every heading sits the same distance under whatever ends the section before it
     const gaps = await parent
       .locator('.app-main .section')
@@ -774,8 +770,20 @@ test.describe('coach and parent flows', () => {
     // home → skills history → back to home
     await parent.getByRole('link', { name: 'Full skills history' }).click();
     await expect(parent).toHaveURL(/\/skills$/);
-    await parent.getByRole('button', { name: 'Ava', exact: true }).click();
-    await expect(parent).toHaveURL(/\/home$/);
+    // read here, record under Training: each leads to the other (D153)
+    await parent.getByRole('button', { name: 'Record at home' }).click();
+    await expect(parent).toHaveURL(/\/training\?tab=tests$/);
+    await expect(parent.getByRole('button', { name: 'Record at home' }).first()).toBeVisible();
+    // the coach's result is not repeated here, only counted on the way to the history
+    await expect(parent.locator('.srcbests .coach')).toHaveCount(0);
+    await expect(
+      parent.getByRole('link', { name: /full history/ }).filter({ hasText: '1 from the coach' }),
+    ).toHaveCount(1);
+    await parent.getByRole('link', { name: /Full skills history/ }).click();
+    await expect(parent).toHaveURL(/\/skills$/);
+    await parent.getByRole('button', { name: 'Training', exact: true }).click();
+    await expect(parent).toHaveURL(/\/training\?tab=tests$/);
+    await parent.goto('/home');
   });
 
   test('practice library: Training → Library, First Touch with Learn and Coach Setup at 375px in both themes; the coach adjusts the setup, the parent reads it, Reset to default (D123)', async () => {
@@ -1344,8 +1352,9 @@ test.describe('coach and parent flows', () => {
     await parent.goto('/games');
   });
 
-  test('allergies: the parent answers on Home, the team sees a summary with no names (D114)', async () => {
+  test('allergies: the parent answers on the child’s info page, the team sees a summary with no names (D114, D153)', async () => {
     await parent.goto('/home');
+    await parent.getByRole('link', { name: /Ava’s info/ }).click();
     const chips = parent.getByRole('group', { name: 'Ava’s allergies' });
     await expect(chips).toBeVisible();
     await expect(parent.getByText('Not answered yet.', { exact: false })).toBeVisible();

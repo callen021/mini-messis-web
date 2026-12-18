@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/Button';
-import { Footer, Group } from '@/components/List';
+import { Footer, Group, Row } from '@/components/List';
 import { useActionSheet } from '@/components/Sheet';
 import { useToast } from '@/components/Toast';
 import { fmtDate } from '@/games/format';
@@ -26,14 +27,17 @@ import {
 } from '@/skills/defaults';
 import { HomeResultSheet } from './HomeResultSheet';
 
+/** A history page opened from here comes back here. */
+const HISTORY_FROM = { from: '/training?tab=tests', fromLabel: 'Training' } as const;
+
 /** How many results a test shows before "Show all". */
 const SHORT = 4;
 
 /**
- * Skill Tests on the Training page (D132): the team's existing tests, with a child's Home and
- * Coach results shown together and labelled. Each source has its own best and latest; the two
- * are never mixed into one number. A parent records at home, and edits or deletes only the Home
- * results they recorded.
+ * Skill Tests on the Training page (D132): the team's existing tests and the place a parent
+ * records at home. Since D153 it shows the Home results only, with their own best and latest, and
+ * a parent edits or deletes the ones they recorded; the coach's results, and everything side by
+ * side, are read in the full skills history, which every test and the foot of the list link to.
  */
 export function SkillTestsTab({
   teamId,
@@ -113,7 +117,8 @@ export function SkillTestsTab({
       <ul className="testcards">
         {shown.map((t) => {
           const all = byTest.get(t.id) ?? [];
-          const newest = [...all].reverse();
+          const coachCount = all.filter((r) => sourceOf(r) === 'coach').length;
+          const newest = all.filter((r) => sourceOf(r) === 'home').reverse();
           const open = expanded.has(t.id);
           const rows = open ? newest : newest.slice(0, SHORT);
           return (
@@ -123,7 +128,7 @@ export function SkillTestsTab({
                 {t.instructions || 'No instructions yet.'} {metricSentence(t)}
               </p>
               <dl className="srcbests">
-                {(['home', 'coach'] as const).map((src) => {
+                {(['home'] as const).map((src) => {
                   const list = mainSide(
                     t,
                     all.filter((r) => sourceOf(r) === src),
@@ -184,6 +189,14 @@ export function SkillTestsTab({
                 <Button size="sm" onClick={() => setRecording(t)}>
                   Record at home
                 </Button>
+                <Link
+                  className="linkbtn"
+                  to={`/players/${playerId}/skills/${t.id}`}
+                  state={HISTORY_FROM}
+                  aria-label={`${t.name}: full history`}
+                >
+                  {coachCount > 0 ? `Full history · ${coachCount} from the coach` : 'Full history'}
+                </Link>
                 {newest.length > SHORT && (
                   <button
                     type="button"
@@ -204,9 +217,18 @@ export function SkillTestsTab({
           );
         })}
       </ul>
+      <Group>
+        <Row
+          to={`/players/${playerId}/skills`}
+          state={HISTORY_FROM}
+          label="Full skills history"
+          detail={`Every result for ${playerName}, the coach’s and yours, with bests and trends`}
+          chevron
+        />
+      </Group>
       <Footer>
-        Home and Coach results are kept apart: each has its own best, and they are never mixed into one trend.
-        You can change or delete the home results you recorded; the coach’s are theirs to change.
+        This is where you record at home, and change or delete the home results you recorded. Home and Coach
+        results are kept apart: each has its own best, and the coach’s are in the full history.
       </Footer>
       <HomeResultSheet
         open={!!recording || !!editing}

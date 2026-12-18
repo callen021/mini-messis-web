@@ -1,16 +1,13 @@
-import { Footer, Group, Section } from '@/components/List';
-import { useToast } from '@/components/Toast';
-import { cn } from '@/lib/cn';
-import { errorMessage } from '@/lib/supabase';
+import { Footer, Group, Row, Section } from '@/components/List';
 import { SPORTS } from '@/sports/definitions';
 import { type SportKey } from '@/sports/types';
-import { useEligibility, useSetEligibility } from './api';
+import { useEligibility } from './api';
 import { NO_ELIGIBILITY, prefLevel } from './eligibility';
 
 /**
- * Eligible positions on a player's card (D117), coaches and assistants only: one chip per position
- * group, on for "can play" (the default), off for "never". Preferred is stored but not offered in
- * this round. The whole roster is on the grid at /team/positions.
+ * Eligible positions on a player's info page (D117), coaches and assistants only, read-only since
+ * D153: which position groups the player can play and which never, with a link to the one place
+ * they are changed, the grid at /team/positions.
  */
 export function EligibilitySection({
   playerId,
@@ -24,43 +21,29 @@ export function EligibilitySection({
   sport: SportKey;
 }) {
   const S = SPORTS[sport];
-  const toast = useToast();
   const elig = useEligibility(teamId);
-  const set = useSetEligibility(teamId);
   const groups = S.eligibility ?? [];
   if (!groups.length) return null;
   const map = elig.data ?? NO_ELIGIBILITY;
+  const can = groups.filter(([key]) => prefLevel(map, playerId, key) !== 'never').map(([, label]) => label);
+  const never = groups.filter(([key]) => prefLevel(map, playerId, key) === 'never').map(([, label]) => label);
   return (
     <>
       <Section>Positions</Section>
-      <Group className="allergies">
-        <div className="achips" role="group" aria-label={`${playerName}’s positions`}>
-          {groups.map(([key, label]) => {
-            const can = prefLevel(map, playerId, key) !== 'never';
-            return (
-              <button
-                key={key}
-                type="button"
-                className={cn('achip', can && 'on')}
-                aria-pressed={can}
-                aria-label={`${label}: ${can ? 'can play' : 'never'}`}
-                disabled={elig.isPending}
-                onClick={() =>
-                  set.mutate(
-                    { playerId, group: key, level: can ? 'never' : 'can' },
-                    { onError: (e) => toast(errorMessage(e)) },
-                  )
-                }
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+      <Group>
+        <Row label="Can play" detail={elig.isPending ? 'Loading…' : can.join(' · ') || 'None'} />
+        {never.length > 0 && <Row label="Never" detail={never.join(' · ')} />}
+        <Row
+          to="/team/positions"
+          state={{ from: `/players/${playerId}`, fromLabel: playerName }}
+          label="Change positions"
+          detail="The whole team’s positions, under Team → Positions"
+          chevron
+        />
       </Group>
       <Footer>
-        Auto-fill never puts {playerName} in a position that is switched off here; you can still place them
-        anywhere by hand. Only coaches see this.
+        Auto-fill never puts {playerName} in a position marked Never; you can still place them anywhere by
+        hand. Only coaches see this.
       </Footer>
     </>
   );

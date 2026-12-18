@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActionSheetProvider } from '@/components/Sheet';
 import { ToastProvider } from '@/components/Toast';
@@ -62,11 +63,13 @@ vi.mock('@/auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 'me' } }) 
 
 const show = () =>
   render(
-    <ToastProvider>
-      <ActionSheetProvider>
-        <SkillTestsTab teamId="t1" playerId="p1" playerName="Sam" today={TODAY} />
-      </ActionSheetProvider>
-    </ToastProvider>,
+    <MemoryRouter>
+      <ToastProvider>
+        <ActionSheetProvider>
+          <SkillTestsTab teamId="t1" playerId="p1" playerName="Sam" today={TODAY} />
+        </ActionSheetProvider>
+      </ToastProvider>
+    </MemoryRouter>,
   );
 
 describe('Home and Coach results', () => {
@@ -94,10 +97,10 @@ describe('Skill Tests tab', () => {
     show();
     expect(screen.getByRole('heading', { name: 'Juggling' })).toBeInTheDocument();
     expect(screen.queryByText('Hidden one')).toBeNull();
-    expect(screen.getAllByText('No results yet')).toHaveLength(2); // one line for Home, one for Coach
+    expect(screen.getAllByText('No results yet')).toHaveLength(1); // the Home line; the coach's are in the history (D153)
   });
 
-  it('shows both sources together, labelled, each with its own best', () => {
+  it('shows the Home results with their own best; the coach’s are a link away in the history (D153)', () => {
     api.results = [
       result(12),
       result(15),
@@ -107,14 +110,25 @@ describe('Skill Tests tab', () => {
     show();
     const bests = screen.getByRole('heading', { name: 'Juggling' }).closest('li') as HTMLElement;
     const home = bests.querySelector('.srcbests .home') as HTMLElement;
-    const coach = bests.querySelector('.srcbests .coach') as HTMLElement;
     expect(home).toHaveTextContent('HomeBest 30 · latest 22');
-    expect(coach).toHaveTextContent('CoachBest 15 · latest 15');
+    expect(bests.querySelector('.srcbests .coach')).toBeNull();
     const rows = within(screen.getByRole('list', { name: 'Juggling results' })).getAllByRole('listitem');
     expect(
       rows.map((r) => `${r.querySelector('.v')?.textContent} ${r.querySelector('.chip')?.textContent}`),
-    ).toEqual(['22 Home', '30 Home', '15 Coach', '12 Coach']);
+    ).toEqual(['22 Home', '30 Home']);
     expect(rows[1]).toHaveTextContent('backyard');
+    // each test links to its own history, saying how many results the coach has there
+    expect(screen.getByRole('link', { name: 'Juggling: full history' })).toHaveAttribute(
+      'href',
+      '/players/p1/skills/jug',
+    );
+    expect(screen.getByRole('link', { name: 'Juggling: full history' })).toHaveTextContent(
+      'Full history · 2 from the coach',
+    );
+    expect(screen.getByRole('link', { name: /Full skills history/ })).toHaveAttribute(
+      'href',
+      '/players/p1/skills',
+    );
   });
 
   it('records at home: source Home, with the date, result and conditions', async () => {

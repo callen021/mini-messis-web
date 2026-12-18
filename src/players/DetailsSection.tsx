@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Footer, Group, Row, Section } from '@/components/List';
 import { useToast } from '@/components/Toast';
 import { fmtDate } from '@/games/format';
@@ -20,16 +19,10 @@ export function DetailsSection({
   playerId,
   playerName,
   canEdit,
-  compact = false,
-  lead,
 }: {
   playerId: string;
   playerName: string;
   canEdit: boolean;
-  /** Parent home: no section header of its own. */
-  compact?: boolean;
-  /** Rows to show first in the card, above Birthdate (the parent home's Contact card row). */
-  lead?: ReactNode;
 }) {
   const toast = useToast();
   const details = usePlayerDetails(playerId);
@@ -40,9 +33,8 @@ export function DetailsSection({
 
   return (
     <>
-      {!compact && <Section>Details</Section>}
+      <Section>Details</Section>
       <Group>
-        {lead}
         <Row label="Birthdate" detail={age !== null ? `${age} years old` : undefined}>
           {canEdit ? (
             <input

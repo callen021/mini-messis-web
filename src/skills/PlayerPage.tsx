@@ -15,7 +15,11 @@ import { CoachTraining } from '@/training/CoachTraining';
 import { TROPHY_SPORTS } from '@/trophies/api';
 import { TrophyCabinet } from '@/trophies/TrophyCabinet';
 
-/** A player's contact card (D57, D60): jersey and name, the Parents list, birthdate and shirt size. */
+/**
+ * A player's info page, "Nolan's info" (D57, D60; it was the Contact card until D153): jersey and
+ * name, the Parents list, birthdate and shirt size, allergies. The one place those are shown and
+ * edited, for the child's parents and for coaches.
+ */
 export function PlayerPage() {
   const { playerId = '' } = useParams<{ playerId: string }>();
   const location = useLocation();

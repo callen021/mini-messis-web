@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { LoadingScreen, useIsStaff } from '@/auth/guards';
 import { Footer, Group, Row, Section } from '@/components/List';
 import { Page } from '@/components/Page';
@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/supabase';
 import { useEligibility, useSetEligibility } from '@/players/api';
 import { NO_ELIGIBILITY, prefLevel } from '@/players/eligibility';
+import { type PlayerBackState, playerBack } from '@/skills/playerBack';
 import { SPORTS } from '@/sports/definitions';
 import { usePlayers } from '@/teams/api';
 import { useCurrentTeam } from '@/teams/TeamContext';
@@ -21,6 +22,9 @@ export function PositionsPage() {
   const S = SPORTS[sport];
   const isStaff = useIsStaff();
   const toast = useToast();
+  const location = useLocation();
+  // opened from a player's info page, Back returns there (D153)
+  const back = playerBack((location.state as PlayerBackState | null) ?? {}, { to: '/team', label: 'Team' });
   const players = usePlayers(teamId);
   const elig = useEligibility(teamId, isStaff);
   const set = useSetEligibility(teamId);
@@ -33,11 +37,7 @@ export function PositionsPage() {
   const onError = (e: unknown) => toast(errorMessage(e));
 
   return (
-    <Page
-      title="Positions"
-      sub="Tap a cell to switch a position off for a player"
-      back={{ to: '/team', label: 'Team' }}
-    >
+    <Page title="Positions" sub="Tap a cell to switch a position off for a player" back={back}>
       <Section>Who can play where</Section>
       <Group className="posgrid-wrap">
         <table className="posgrid">
